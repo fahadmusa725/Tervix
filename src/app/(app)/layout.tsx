@@ -1,10 +1,9 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getTenantSession } from "@/lib/tenant";
 import { AppShell } from "@/components/app-shell";
 
-export const instant = false;
-
-export default async function AppLayout({
+async function AuthenticatedShell({
   children,
 }: {
   children: React.ReactNode;
@@ -24,5 +23,23 @@ export default async function AppLayout({
     >
       {children}
     </AppShell>
+  );
+}
+
+export default function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-zinc-950 dark:text-zinc-400">
+          Loading...
+        </div>
+      }
+    >
+      <AuthenticatedShell>{children}</AuthenticatedShell>
+    </Suspense>
   );
 }

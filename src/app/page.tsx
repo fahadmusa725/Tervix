@@ -1,13 +1,51 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Building2, KanbanSquare, CalendarClock, ShieldCheck } from "lucide-react";
 import { Button, Card } from "@/components/ui/primitives";
 import { getTenantSession } from "@/lib/tenant";
 
-export const instant = false;
-
-export default async function HomePage() {
+async function HeaderAuthActions() {
   const session = await getTenantSession();
+  if (session) {
+    return (
+      <Link href="/dashboard">
+        <Button>Go to Dashboard</Button>
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Link href="/login">
+        <Button variant="ghost">Sign in</Button>
+      </Link>
+      <Link href="/register">
+        <Button>Start Free</Button>
+      </Link>
+    </>
+  );
+}
 
+async function HeroCtaActions() {
+  const session = await getTenantSession();
+  return (
+    <>
+      <Link href={session ? "/dashboard" : "/register"}>
+        <Button size="lg">
+          {session ? "Open CRM" : "Create Agency Account"}
+        </Button>
+      </Link>
+      {!session && (
+        <Link href="/login">
+          <Button size="lg" variant="outline">
+            Sign in to Demo
+          </Button>
+        </Link>
+      )}
+    </>
+  );
+}
+
+export default function HomePage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
       <header className="border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
@@ -19,20 +57,15 @@ export default async function HomePage() {
             <span className="text-lg font-bold">Tervix</span>
           </div>
           <div className="flex items-center gap-3">
-            {session ? (
-              <Link href="/dashboard">
-                <Button>Go to Dashboard</Button>
-              </Link>
-            ) : (
-              <>
+            <Suspense
+              fallback={
                 <Link href="/login">
                   <Button variant="ghost">Sign in</Button>
                 </Link>
-                <Link href="/register">
-                  <Button>Start Free</Button>
-                </Link>
-              </>
-            )}
+              }
+            >
+              <HeaderAuthActions />
+            </Suspense>
           </div>
         </div>
       </header>
@@ -51,18 +84,15 @@ export default async function HomePage() {
             inventory, WhatsApp follow-ups, and agent performance.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href={session ? "/dashboard" : "/register"}>
-              <Button size="lg">
-                {session ? "Open CRM" : "Create Agency Account"}
-              </Button>
-            </Link>
-            {!session && (
-              <Link href="/login">
-                <Button size="lg" variant="outline">
-                  Sign in to Demo
-                </Button>
-              </Link>
-            )}
+            <Suspense
+              fallback={
+                <Link href="/register">
+                  <Button size="lg">Create Agency Account</Button>
+                </Link>
+              }
+            >
+              <HeroCtaActions />
+            </Suspense>
           </div>
         </div>
 
