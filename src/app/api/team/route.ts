@@ -1,0 +1,80 @@
+import { NextResponse } from "next/server";
+import { Types } from "mongoose";
+import bcrypt from "bcryptjs";
+import { connectDB } from "@/lib/db";
+import { User } from "@/models/User";
+import {
+  badRequestResponse,
+  forbiddenResponse,
+  getTenantSession,
+  tenantFilter,
+  unauthorizedResponse,
+} from "@/lib/tenant";
+import { createAgentSchema } from "@/lib/validations/schemas";
+
+export async function GET() {
+  const session = await getTenantSession();
+  if (!session) return unauthorizedResponse();
+
+  await connectDB();
+  const members = await User.find(tenantFilter(session))
+    .select("name email role isActive createdAt")
+    .sort({ role: 1, createdAt: 1 })
+    .lean();
+
+  return NextResponse.json({ members });
+}
+
+export async function POST(req: Request) {
+  const session = await getTenantSession();
+  if (!session) return unauthorizedResponse();
+  if (session.role !== "admin") {
+    return forbiddenResponse("Only admins can add team members");
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return badRequestResponse("Invalid JSON body");
+  }
+
+  const parsed = createAgentSchema.safeParse(body);
+  if (!parsed.success) {
+    return badRequestResponse(
+      parsed.error.issues[0]?.message || "Validation failed"
+    );
+  }
+
+  await connectDB();
+  const existing = await User.findOne({ email: parsed.data.email.toLowerCase() });
+  if (existing) {
+    return NextResponse.json(
+      { error: "A user with this email already exists" },
+      { status: 409 }
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+  const user = await User.create({
+    orgId: new Types.ObjectId(session.orgId),
+    name: parsed.data.name,
+    email: parsed.data.email.toLowerCase(),
+    passwordHash,
+    role: "agent",
+    isActive: true,
+  });
+
+  return NextResponse.json(
+    {
+      member: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+      },
+    },
+    { status: 201 }
+  );
+}
