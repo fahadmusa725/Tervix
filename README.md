@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tervix
 
-## Getting Started
+Multi-tenant SaaS CRM built for real estate agencies in Pakistan.
 
-First, run the development server:
+![Next.js](https://img.shields.io/badge/Next.js-16.5.0-black?logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9.13-green?logo=mongodb)
+![Auth.js](https://img.shields.io/badge/Auth.js-v5_beta-purple)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-38bdf8?logo=tailwindcss)
+![Zod](https://img.shields.io/badge/Zod-4.6-3068b7)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+**Live Demo:** [Coming Soon](#)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Overview
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Tervix helps Pakistani real estate agencies manage buyer/seller leads, property inventory (in PKR, marla, kanal, and sq ft), follow-up reminders, and agent performance in a single multi-tenant workspace. Every organization is strictly isolated via server-side `orgId` scoping.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Features
 
-## Learn More
+- **Multi-Tenant Auth & Roles**: Agency registration (creates org + admin), credentials login with rate limiting, and Admin/Agent role-based access.
+- **Leads & Visual Pipeline**: Drag-and-drop Kanban board (`New`, `Contacted`, `Site Visit`, `Negotiation`, `Closed Won`, `Closed Lost`) plus searchable, filterable, paginated table view.
+- **Activity Timeline**: Log calls, notes, and automatic status changes per lead.
+- **Follow-ups & Notifications**: Due date/time reminders with `Today`, `Overdue`, `Upcoming`, and `Completed` views plus a live notification badge.
+- **Properties Inventory**: Track houses, plots, flats, and commercial units with PKR pricing, marla/kanal/sq ft units, status (`Available`, `Reserved`, `Sold`), and lead linking.
+- **Dashboard Analytics**: Total leads, new this week, follow-ups due today, conversion rate, leads by status/source, and admin-only agent performance.
+- **CSV Bulk Import**: Column validation and error preview before importing leads.
+- **WhatsApp Click-to-Chat**: Direct `wa.me` links on every lead.
+- **Light & Dark Mode**: Responsive layout usable on desktop and mobile.
 
-To learn more about Next.js, take a look at the following resources:
+## Screenshots
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The screenshots below show seeded demo data from the seed script.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+<table>
+  <tr>
+    <th>Landing Page</th>
+    <th>Leads & Pipeline</th>
+    <th>Lead Detail</th>
+  </tr>
+  <tr>
+    <td><img src="/docs/screenshots/landing.png" alt="Landing Page" /></td>
+    <td><img src="/docs/screenshots/pipeline.png" alt="Leads and Pipeline" /></td>
+    <td><img src="/docs/screenshots/lead-detail.png" alt="Lead Detail" /></td>
+  </tr>
+  <tr>
+    <th>Properties</th>
+    <th>Dashboard</th>
+    <th>Notifications & Follow-ups</th>
+  </tr>
+  <tr>
+    <td><img src="/docs/screenshots/properties.png" alt="Properties" /></td>
+    <td><img src="/docs/screenshots/dashboard.png" alt="Dashboard" /></td>
+    <td><img src="/docs/screenshots/follow-ups.png" alt="Follow-ups" /></td>
+  </tr>
+  <tr>
+    <th>Admin & Team</th>
+    <th>Dark Mode</th>
+    <th>Phone View</th>
+  </tr>
+  <tr>
+    <td><img src="/docs/screenshots/team.png" alt="Team" /></td>
+    <td><img src="/docs/screenshots/dark-mode.png" alt="Dark Mode" /></td>
+    <td><img src="/docs/screenshots/mobile.png" alt="Phone View" /></td>
+  </tr>
+</table>
 
-## Deploy on Vercel
+## Setup Instructions
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Install dependencies**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment variables**
+
+   Copy `.env.example` to `.env.local` and set your MongoDB connection string and Auth.js secret:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. **Seed demo data**
+
+   ```bash
+   npm run seed
+   ```
+
+   Demo credentials created by the seed script:
+   - **Admin**: `admin@pakestates.pk` / `Demo1234!`
+   - **Agent 1**: `hamza@pakestates.pk` / `Demo1234!`
+   - **Agent 2**: `ayesha@pakestates.pk` / `Demo1234!`
+
+4. **Run the development server**
+
+   ```bash
+   npm run dev
+   ```
