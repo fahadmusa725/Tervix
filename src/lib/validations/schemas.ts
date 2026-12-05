@@ -1,0 +1,87 @@
+import { z } from "zod";
+import {
+  LEAD_PROPERTY_TYPES,
+  LEAD_SOURCES,
+  LEAD_STATUSES,
+} from "@/models/Lead";
+import {
+  PROPERTY_SIZE_UNITS,
+  PROPERTY_STATUSES,
+  PROPERTY_TYPES,
+} from "@/models/Property";
+
+export const registerSchema = z.object({
+  orgName: z.string().min(2, "Agency name must be at least 2 characters").max(100),
+  city: z.string().min(2).max(60).default("Lahore"),
+  name: z.string().min(2, "Name must be at least 2 characters").max(80),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters").max(100),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+export const createLeadSchema = z.object({
+  name: z.string().min(2, "Name is required").max(100),
+  phone: z.string().min(7, "Phone is required").max(25),
+  email: z.string().email().optional().or(z.literal("")),
+  source: z.enum(LEAD_SOURCES).default("Other"),
+  budget: z.coerce.number().min(0).default(0),
+  interestedArea: z.string().max(120).optional().default(""),
+  interestedCity: z.string().max(80).optional().default(""),
+  propertyType: z.enum(LEAD_PROPERTY_TYPES).default("house"),
+  notes: z.string().max(2000).optional().default(""),
+  status: z.enum(LEAD_STATUSES).default("New"),
+  assignedTo: z.string().optional().nullable(),
+});
+
+export const updateLeadSchema = createLeadSchema.partial().extend({
+  linkedPropertyIds: z.array(z.string()).optional(),
+});
+
+export const createActivitySchema = z.object({
+  type: z.enum(["note", "call"]),
+  content: z.string().min(1, "Content is required").max(2000),
+});
+
+export const createFollowUpSchema = z.object({
+  leadId: z.string().min(1),
+  dueAt: z.string().min(1),
+  note: z.string().min(1, "Note is required").max(500),
+  assignedTo: z.string().optional(),
+});
+
+export const updateFollowUpSchema = z.object({
+  completed: z.boolean().optional(),
+  dueAt: z.string().optional(),
+  note: z.string().min(1).max(500).optional(),
+});
+
+export const createPropertySchema = z.object({
+  title: z.string().min(3, "Title is required").max(150),
+  type: z.enum(PROPERTY_TYPES),
+  city: z.string().min(2, "City is required").max(80),
+  area: z.string().min(2, "Area is required").max(120),
+  sizeValue: z.coerce.number().positive("Size must be positive"),
+  sizeUnit: z.enum(PROPERTY_SIZE_UNITS),
+  price: z.coerce.number().positive("Price must be positive"),
+  status: z.enum(PROPERTY_STATUSES).default("Available"),
+  images: z.array(z.string().url("Must be a valid URL")).default([]),
+});
+
+export const updatePropertySchema = createPropertySchema.partial();
+
+export const createAgentSchema = z.object({
+  name: z.string().min(2).max(80),
+  email: z.string().email(),
+  password: z.string().min(6).max(100),
+});
+
+export const updateOrgSchema = z.object({
+  name: z.string().min(2).max(100),
+  city: z.string().min(2).max(60),
+  phone: z.string().max(30).optional().default(""),
+  address: z.string().max(200).optional().default(""),
+});
