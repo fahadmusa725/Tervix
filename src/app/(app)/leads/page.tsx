@@ -1,0 +1,756 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  KanbanSquare,
+  MessageCircle,
+  Plus,
+  Search,
+  Table as TableIcon,
+  Upload,
+  X,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  Select,
+  Textarea,
+} from "@/components/ui/primitives";
+import { formatPKR, getWhatsAppUrl } from "@/lib/utils";
+import {
+  LEAD_PROPERTY_TYPES,
+  LEAD_SOURCES,
+  LEAD_STATUSES,
+  type LeadStatus,
+} from "@/lib/constants";
+
+interface LeadItem {
+  _id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  source: string;
+  budget: number;
+  interestedArea?: string;
+  interestedCity?: string;
+  propertyType: string;
+  status: LeadStatus;
+  assignedTo?: { _id: string; name: string } | null;
+  createdAt: string;
+}
+
+interface TeamMember {
+  _id: string;
+  name: string;
+  role: string;
+}
+
+const STATUS_BADGE: Record<
+  LeadStatus,
+  "default" | "secondary" | "warning" | "success" | "destructive"
+> = {
+  New: "secondary",
+  Contacted: "default",
+  "Site Visit": "warning",
+  Negotiation: "warning",
+  "Closed Won": "success",
+  "Closed Lost": "destructive",
+};
+
+export default function LeadsPage() {
+  const [view, setView] = useState<"kanban" | "table">("kanban");
+  const [leads, setLeads] = useState<LeadItem[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [agentFilter, setAgentFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+
+  const [showNewModal, setShowNewModal] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
+
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    source: "Zameen",
+    budget: "",
+    interestedCity: "Lahore",
+    interestedArea: "",
+    propertyType: "house",
+    status: "New",
+    assignedTo: "",
+    notes: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const [csvRows, setCsvRows] = useState<Array<Record<string, string>>>([]);
+  const [csvErrors, setCsvErrors] = useState<Array<{ row: number; message: string }>>([]);
+  const [csvImporting, setCsvImporting] = useState(false);
+  const [csvResult, setCsvResult] = useState("");
+
+  const fetchLeads = useCallback(async () => {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (statusFilter !== "all") params.set("status", statusFilter);
+    if (sourceFilter !== "all") params.set("source", sourceFilter);
+    if (agentFilter !== "all") params.set("agent", agentFilter);
+    params.set("page", String(view === "kanban" ? 1 : page));
+    params.set("limit", view === "kanban" ? "100" : "15");
+
+    const res = await fetch(`/api/leads?${params.toString()}`);
+    if (res.ok) {
+      const data = await res.json();
+      setLeads(data.items || []);
+      setTotalPages(data.totalPages || 1);
+    }
+    setLoading(false);
+  }, [search, statusFilter, sourceFilter, agentFilter, page, view]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void fetchLeads();
+    });
+  }, [fetchLeads]);
+
+  useEffect(() => {
+    fetch("/api/team")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.members) setTeam(d.members);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleStatusDrop(newStatus: LeadStatus) {
+    if (!draggedId) return;
+    const target = leads.find((l) => l._id === draggedId);
+    setDraggedId(null);
+    if (!target || target.status === newStatus) return;
+
+    setLeads((prev) =>
+      prev.map((l) => (l._id === target._id ? { ...l, status: newStatus } : l))
+    );
+
+    const res = await fetch(`/api/leads/${target._id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: newStatus }),
+    });
+    if (!res.ok) {
+      fetchLeads();
+    }
+  }
+
+  async function handleCreateLead(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError("");
+    setSaving(true);
+
+    const res = await fetch("/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...form,
+        budget: Number(form.budget) || 0,
+        assignedTo: form.assignedTo || null,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    setSaving(false);
+
+    if (!res.ok) {
+      setFormError(data.error || "Failed to create lead");
+      return;
+    }
+
+    setShowNewModal(false);
+    setForm({
+      name: "",
+      phone: "",
+      email: "",
+      source: "Zameen",
+      budget: "",
+      interestedCity: "Lahore",
+      interestedArea: "",
+      propertyType: "house",
+      status: "New",
+      assignedTo: "",
+      notes: "",
+    });
+    fetchLeads();
+  }
+
+  function handleCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    setCsvResult("");
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      if (lines.length < 2) {
+        setCsvRows([]);
+        setCsvErrors([{ row: 1, message: "CSV must have header and at least one row" }]);
+        return;
+      }
+
+      const headers = lines[0].split(",").map((h) => h.trim());
+      const parsedRows: Array<Record<string, string>> = [];
+      const errs: Array<{ row: number; message: string }> = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",").map((c) => c.trim());
+        const obj: Record<string, string> = {};
+        headers.forEach((h, idx) => {
+          if (cols[idx] !== undefined) obj[h] = cols[idx];
+        });
+
+        if (!obj.name || obj.name.length < 2) {
+          errs.push({ row: i, message: "Missing or short name" });
+        } else if (!obj.phone || obj.phone.length < 7) {
+          errs.push({ row: i, message: "Missing or invalid phone" });
+        }
+        parsedRows.push(obj);
+      }
+
+      setCsvRows(parsedRows);
+      setCsvErrors(errs);
+    };
+    reader.readAsText(file);
+  }
+
+  async function handleCsvImport() {
+    if (csvRows.length === 0) return;
+    setCsvImporting(true);
+    setCsvResult("");
+
+    const res = await fetch("/api/leads/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rows: csvRows }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setCsvImporting(false);
+
+    if (!res.ok) {
+      setCsvResult(data.error || "Import failed");
+      return;
+    }
+
+    setCsvResult(
+      `Imported ${data.importedCount} leads. ${data.errorCount || 0} rows skipped.`
+    );
+    fetchLeads();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Leads & Pipeline</h1>
+          <p className="text-sm text-slate-500 dark:text-zinc-400">
+            Drag cards across stages or switch to table view
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <Button
+              size="sm"
+              variant={view === "kanban" ? "default" : "ghost"}
+              onClick={() => setView("kanban")}
+            >
+              <KanbanSquare className="h-4 w-4" />
+              Kanban
+            </Button>
+            <Button
+              size="sm"
+              variant={view === "table" ? "default" : "ghost"}
+              onClick={() => setView("table")}
+            >
+              <TableIcon className="h-4 w-4" />
+              Table
+            </Button>
+          </div>
+
+          <Button variant="outline" size="sm" onClick={() => setShowCsvModal(true)}>
+            <Upload className="h-4 w-4" />
+            Import CSV
+          </Button>
+
+          <Button size="sm" onClick={() => setShowNewModal(true)}>
+            <Plus className="h-4 w-4" />
+            New Lead
+          </Button>
+        </div>
+      </div>
+
+      <Card className="p-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+            <Input
+              className="pl-8"
+              placeholder="Search name, phone, area..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          <Select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">All Statuses</option>
+            {LEAD_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            value={sourceFilter}
+            onChange={(e) => {
+              setSourceFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">All Sources</option>
+            {LEAD_SOURCES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            value={agentFilter}
+            onChange={(e) => {
+              setAgentFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">All Agents</option>
+            <option value="unassigned">Unassigned</option>
+            {team.map((m) => (
+              <option key={m._id} value={m._id}>
+                {m.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </Card>
+
+      {loading ? (
+        <p className="text-sm text-slate-500">Loading leads...</p>
+      ) : view === "kanban" ? (
+        <div className="grid gap-3 overflow-x-auto pb-4 md:grid-cols-3 xl:grid-cols-6">
+          {LEAD_STATUSES.map((colStatus) => {
+            const colLeads = leads.filter((l) => l.status === colStatus);
+            return (
+              <div
+                key={colStatus}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleStatusDrop(colStatus)}
+                className="flex min-w-[230px] flex-col rounded-lg border border-slate-200 bg-slate-100/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50"
+              >
+                <div className="mb-2.5 flex items-center justify-between px-1">
+                  <span className="text-xs font-semibold uppercase tracking-wide">
+                    {colStatus}
+                  </span>
+                  <Badge>{colLeads.length}</Badge>
+                </div>
+
+                <div className="space-y-2">
+                  {colLeads.map((lead) => (
+                    <Card
+                      key={lead._id}
+                      draggable
+                      onDragStart={() => setDraggedId(lead._id)}
+                      className="cursor-grab p-3 transition hover:border-emerald-500 active:cursor-grabbing"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          href={`/leads/${lead._id}`}
+                          className="font-medium text-sm hover:text-emerald-600 hover:underline"
+                        >
+                          {lead.name}
+                        </Link>
+                        <a
+                          href={getWhatsAppUrl(
+                            lead.phone,
+                            `Assalam-o-Alaikum ${lead.name}, following up regarding your property inquiry.`
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Chat on WhatsApp"
+                          className="text-emerald-600 hover:text-emerald-700"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                        </a>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                        {lead.phone}
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        {formatPKR(lead.budget)}
+                      </p>
+                      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+                        <span>{lead.source}</span>
+                        <span className="truncate max-w-[100px]">
+                          {lead.assignedTo?.name || "Unassigned"}
+                        </span>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Phone</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Source</th>
+                  <th className="px-4 py-3">Budget</th>
+                  <th className="px-4 py-3">Area / City</th>
+                  <th className="px-4 py-3">Agent</th>
+                  <th className="px-4 py-3">WhatsApp</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+                {leads.map((lead) => (
+                  <tr key={lead._id} className="hover:bg-slate-50 dark:hover:bg-zinc-900/60">
+                    <td className="px-4 py-3 font-medium">
+                      <Link
+                        href={`/leads/${lead._id}`}
+                        className="hover:text-emerald-600 hover:underline"
+                      >
+                        {lead.name}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">{lead.phone}</td>
+                    <td className="px-4 py-3">
+                      <Badge variant={STATUS_BADGE[lead.status]}>
+                        {lead.status}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3">{lead.source}</td>
+                    <td className="px-4 py-3">{formatPKR(lead.budget)}</td>
+                    <td className="px-4 py-3">
+                      {[lead.interestedArea, lead.interestedCity]
+                        .filter(Boolean)
+                        .join(", ") || "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      {lead.assignedTo?.name || "Unassigned"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <a
+                        href={getWhatsAppUrl(lead.phone)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:underline"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Chat
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+                {leads.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                      No leads found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm dark:border-zinc-800">
+            <span className="text-slate-500">
+              Page {page} of {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                Previous
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {showNewModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Add New Lead</h2>
+              <button onClick={() => setShowNewModal(false)}>
+                <X className="h-5 w-5 text-slate-500" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateLead} className="space-y-3">
+              {formError && (
+                <div className="rounded-md bg-red-50 p-2.5 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                  {formError}
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Name *</label>
+                  <Input
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="Usman Tariq"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Phone *</label>
+                  <Input
+                    required
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    placeholder="03001234567"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Email</label>
+                  <Input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Budget (PKR)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.budget}
+                    onChange={(e) => setForm({ ...form, budget: e.target.value })}
+                    placeholder="25000000"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Source</label>
+                  <Select
+                    value={form.source}
+                    onChange={(e) => setForm({ ...form, source: e.target.value })}
+                  >
+                    {LEAD_SOURCES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Property Type</label>
+                  <Select
+                    value={form.propertyType}
+                    onChange={(e) => setForm({ ...form, propertyType: e.target.value })}
+                  >
+                    {LEAD_PROPERTY_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Status</label>
+                  <Select
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  >
+                    {LEAD_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium">City</label>
+                  <Input
+                    value={form.interestedCity}
+                    onChange={(e) =>
+                      setForm({ ...form, interestedCity: e.target.value })
+                    }
+                    placeholder="Lahore"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Area</label>
+                  <Input
+                    value={form.interestedArea}
+                    onChange={(e) =>
+                      setForm({ ...form, interestedArea: e.target.value })
+                    }
+                    placeholder="DHA Phase 6"
+                  />
+                </div>
+              </div>
+
+              {team.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Assign To</label>
+                  <Select
+                    value={form.assignedTo}
+                    onChange={(e) => setForm({ ...form, assignedTo: e.target.value })}
+                  >
+                    <option value="">Unassigned</option>
+                    {team.map((m) => (
+                      <option key={m._id} value={m._id}>
+                        {m.name} ({m.role})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block text-xs font-medium">Notes</label>
+                <Textarea
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Looking for 10 marla corner plot..."
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowNewModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving..." : "Create Lead"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {showCsvModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Import Leads from CSV</h2>
+              <button onClick={() => setShowCsvModal(false)}>
+                <X className="h-5 w-5 text-slate-500" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Expected columns:{" "}
+              <code>
+                name,phone,email,source,budget,interestedCity,interestedArea,propertyType,status,notes
+              </code>
+            </p>
+
+            <Input
+              type="file"
+              accept=".csv,text/csv"
+              className="mt-3"
+              onChange={handleCsvFile}
+            />
+
+            {csvRows.length > 0 && (
+              <p className="mt-3 text-sm">
+                Parsed <strong>{csvRows.length}</strong> rows.
+              </p>
+            )}
+
+            {csvErrors.length > 0 && (
+              <div className="mt-3 max-h-32 overflow-y-auto rounded-md bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                {csvErrors.map((err, i) => (
+                  <div key={i}>
+                    Row {err.row}: {err.message}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {csvResult && (
+              <div className="mt-3 rounded-md bg-emerald-50 p-2.5 text-sm text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                {csvResult}
+              </div>
+            )}
+
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowCsvModal(false)}>
+                Close
+              </Button>
+              <Button
+                disabled={csvRows.length === 0 || csvImporting}
+                onClick={handleCsvImport}
+              >
+                {csvImporting ? "Importing..." : "Import Valid Rows"}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
