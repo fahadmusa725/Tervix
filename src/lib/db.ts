@@ -11,9 +11,14 @@ export async function connectDB(): Promise<typeof mongoose> {
   }
 
   if (!globalForMongoose.mongooseConn) {
-    globalForMongoose.mongooseConn = mongoose.connect(uri, {
-      bufferCommands: false,
-    });
+    globalForMongoose.mongooseConn = mongoose
+      .connect(uri, {
+        bufferCommands: false,
+      })
+      .catch((err) => {
+        globalForMongoose.mongooseConn = null;
+        throw err;
+      });
   }
 
   return globalForMongoose.mongooseConn;
