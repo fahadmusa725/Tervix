@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Clock, Trash2 } from "lucide-react";
 import { Badge, Button, Card } from "@/components/ui/primitives";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast-provider";
 
 interface FollowUpItem {
   _id: string;
@@ -19,6 +21,9 @@ export default function FollowUpsPage() {
   const [items, setItems] = useState<FollowUpItem[]>([]);
   const [counts, setCounts] = useState({ today: 0, overdue: 0 });
   const [loading, setLoading] = useState(true);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
 
   const loadFollowUps = useCallback(async () => {
     setLoading(true);
@@ -46,9 +51,18 @@ export default function FollowUpsPage() {
     loadFollowUps();
   }
 
-  async function handleDelete(id: string) {
-    await fetch(`/api/follow-ups/${id}`, { method: "DELETE" });
-    loadFollowUps();
+  async function handleDelete() {
+    if (!deleteId) return;
+    setDeleting(true);
+    const res = await fetch(`/api/follow-ups/${deleteId}`, { method: "DELETE" });
+    setDeleting(false);
+    setDeleteId(null);
+    if (res.ok) {
+      toast.success("Follow-up deleted.");
+      loadFollowUps();
+    } else {
+      toast.error("Failed to delete follow-up.");
+    }
   }
 
   return (
@@ -58,7 +72,15 @@ export default function FollowUpsPage() {
         <p className="text-sm text-slate-500 dark:text-zinc-400">
           Stay on top of scheduled client calls and site visits
         </p>
-      </div>
+        <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Follow-up"
+        message="Are you sure you want to delete this follow-up?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
       <div className="flex flex-wrap gap-2">
         <Button
@@ -89,7 +111,15 @@ export default function FollowUpsPage() {
         >
           Completed
         </Button>
-      </div>
+        <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Follow-up"
+        message="Are you sure you want to delete this follow-up?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading follow-ups...</p>
@@ -117,14 +147,30 @@ export default function FollowUpsPage() {
                     <span className="font-semibold">Unknown Lead</span>
                   )}
                   <Badge>{item.leadId?.status || "Lead"}</Badge>
-                </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Follow-up"
+        message="Are you sure you want to delete this follow-up?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
                 <p className="text-sm">{item.note}</p>
                 <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400">
                   <Clock className="h-3.5 w-3.5" />
                   {new Date(item.dueAt).toLocaleString()}
                   {item.assignedTo?.name ? ` • ${item.assignedTo.name}` : ""}
                 </p>
-              </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Follow-up"
+        message="Are you sure you want to delete this follow-up?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
               <div className="flex items-center gap-2">
                 <Button
@@ -138,16 +184,40 @@ export default function FollowUpsPage() {
                 <Button
                   size="icon"
                   variant="ghost"
-                  onClick={() => handleDelete(item._id)}
+                  onClick={() => setDeleteId(item._id)}
                   aria-label="Delete follow-up"
                 >
                   <Trash2 className="h-4 w-4 text-red-500" />
                 </Button>
-              </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Follow-up"
+        message="Are you sure you want to delete this follow-up?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
             </Card>
           ))}
-        </div>
+          <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Follow-up"
+        message="Are you sure you want to delete this follow-up?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Follow-up"
+        message="Are you sure you want to delete this follow-up?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

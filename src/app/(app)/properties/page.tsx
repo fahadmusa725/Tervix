@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, Plus, Search, Trash2, X } from "lucide-react";
 import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast-provider";
 import { formatPKR } from "@/lib/utils";
 import {
   PROPERTY_SIZE_UNITS,
@@ -51,6 +53,9 @@ export default function PropertiesPage() {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
 
   const loadProperties = useCallback(async () => {
     setLoading(true);
@@ -126,10 +131,18 @@ export default function PropertiesPage() {
     loadProperties();
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm("Delete this property?")) return;
-    await fetch(`/api/properties/${id}`, { method: "DELETE" });
-    loadProperties();
+  async function handleDelete() {
+    if (!deleteId) return;
+    setDeleting(true);
+    const res = await fetch(`/api/properties/${deleteId}`, { method: "DELETE" });
+    setDeleting(false);
+    setDeleteId(null);
+    if (res.ok) {
+      toast.success("Property deleted.");
+      loadProperties();
+    } else {
+      toast.error("Failed to delete property.");
+    }
   }
 
   return (
@@ -140,12 +153,28 @@ export default function PropertiesPage() {
           <p className="text-sm text-slate-500 dark:text-zinc-400">
             Agency inventory in PKR with marla, kanal, and sq ft units
           </p>
-        </div>
+          <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
         <Button size="sm" onClick={() => setShowModal(true)}>
           <Plus className="h-4 w-4" />
           Add Property
         </Button>
-      </div>
+        <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
       <Card className="space-y-3 p-3">
         <div className="relative max-w-sm">
@@ -156,7 +185,15 @@ export default function PropertiesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-        </div>
+          <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
@@ -180,7 +217,15 @@ export default function PropertiesPage() {
               </button>
             );
           })}
-        </div>
+          <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
@@ -204,7 +249,15 @@ export default function PropertiesPage() {
               </button>
             );
           })}
-        </div>
+          <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
       </Card>
 
       {loading ? (
@@ -229,12 +282,28 @@ export default function PropertiesPage() {
                   ) : (
                     <Building2 className="h-10 w-10 text-slate-400" />
                   )}
-                </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-semibold leading-snug">{prop.title}</h3>
                     <Badge variant={STATUS_VARIANT[prop.status]}>{prop.status}</Badge>
-                  </div>
+                    <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
                   <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
                     {prop.area}, {prop.city} • {prop.type}
                   </p>
@@ -244,8 +313,24 @@ export default function PropertiesPage() {
                   <p className="text-xs text-slate-500">
                     Size: {prop.sizeValue} {prop.sizeUnit}
                   </p>
-                </div>
-              </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
               <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 dark:border-zinc-800">
                 <Select
@@ -262,15 +347,31 @@ export default function PropertiesPage() {
                 <Button
                   size="icon"
                   variant="ghost"
-                  onClick={() => handleDelete(prop._id)}
+                  onClick={() => setDeleteId(prop._id)}
                   aria-label="Delete property"
                 >
                   <Trash2 className="h-4 w-4 text-red-500" />
                 </Button>
-              </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
             </Card>
           ))}
-        </div>
+          <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
       )}
 
       {showModal && (
@@ -281,13 +382,29 @@ export default function PropertiesPage() {
               <button onClick={() => setShowModal(false)}>
                 <X className="h-5 w-5 text-slate-500" />
               </button>
-            </div>
+              <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
             <form onSubmit={handleCreate} className="space-y-3">
               {error && (
                 <div className="rounded-md bg-red-50 p-2.5 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
                   {error}
-                </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
               )}
 
               <div>
@@ -298,7 +415,15 @@ export default function PropertiesPage() {
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="10 Marla Brand New House"
                 />
-              </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
@@ -313,7 +438,15 @@ export default function PropertiesPage() {
                       </option>
                     ))}
                   </Select>
-                </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Status</label>
                   <Select
@@ -326,8 +459,24 @@ export default function PropertiesPage() {
                       </option>
                     ))}
                   </Select>
-                </div>
-              </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
@@ -337,7 +486,15 @@ export default function PropertiesPage() {
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                   />
-                </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Area *</label>
                   <Input
@@ -346,8 +503,24 @@ export default function PropertiesPage() {
                     onChange={(e) => setForm({ ...form, area: e.target.value })}
                     placeholder="Bahria Town Phase 8"
                   />
-                </div>
-              </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
@@ -361,7 +534,15 @@ export default function PropertiesPage() {
                       setForm({ ...form, sizeValue: e.target.value })
                     }
                   />
-                </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Unit</label>
                   <Select
@@ -374,7 +555,15 @@ export default function PropertiesPage() {
                       </option>
                     ))}
                   </Select>
-                </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium">Price (PKR) *</label>
                   <Input
@@ -385,8 +574,24 @@ export default function PropertiesPage() {
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                     placeholder="35000000"
                   />
-                </div>
-              </div>
+                  <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
               <div>
                 <label className="mb-1 block text-xs font-medium">Image URL (optional)</label>
@@ -396,7 +601,15 @@ export default function PropertiesPage() {
                   onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
                   placeholder="https://..."
                 />
-              </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button
@@ -409,11 +622,35 @@ export default function PropertiesPage() {
                 <Button type="submit" disabled={saving}>
                   {saving ? "Saving..." : "Add Property"}
                 </Button>
-              </div>
+                <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
             </form>
           </Card>
-        </div>
+          <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
+    </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete Property"
+        message="Are you sure you want to delete this property?"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }
