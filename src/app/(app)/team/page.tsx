@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
+import { PasswordInput } from "@/components/ui/password-input";
 
 interface Member {
   _id: string;
@@ -119,8 +120,7 @@ export default function TeamPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">Password</label>
-              <Input
-                type="password"
+              <PasswordInput
                 required
                 minLength={6}
                 value={password}

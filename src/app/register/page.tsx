@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Button, Card, Input } from "@/components/ui/primitives";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -120,8 +121,7 @@ export default function RegisterPage() {
 
           <div>
             <label className="mb-1 block text-sm font-medium">Password</label>
-            <Input
-              type="password"
+            <PasswordInput
               required
               minLength={6}
               value={password}
