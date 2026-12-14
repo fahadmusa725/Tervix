@@ -82,7 +82,7 @@ async function seed() {
   const [admin, agent1, agent2] = await User.create([
     {
       orgId: org._id,
-      name: "Tariq Mahmood (Admin)",
+      name: "Tariq Mahmood",
       email: "admin@pakestates.pk",
       passwordHash,
       role: "admin",

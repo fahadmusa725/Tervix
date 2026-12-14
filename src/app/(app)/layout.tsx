@@ -1,5 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { Types } from "mongoose";
+import { connectDB } from "@/lib/db";
+import { Organization } from "@/models/Organization";
 import { getTenantSession } from "@/lib/tenant";
 import { AppShell } from "@/components/app-shell";
 
@@ -13,8 +16,14 @@ async function AuthenticatedShell({
     redirect("/login");
   }
 
+  await connectDB();
+  const org = await Organization.findById(new Types.ObjectId(session.orgId))
+    .select("name")
+    .lean();
+
   return (
     <AppShell
+      orgName={org?.name || ""}
       user={{
         name: session.name,
         email: session.email,

@@ -301,73 +301,112 @@ export default function LeadsPage() {
         </div>
       </div>
 
-      <Card className="p-3">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-            <Input
-              className="pl-8"
-              placeholder="Search name, phone, area..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
+      <Card className="space-y-3 p-3">
+        <div className="relative max-w-sm">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+          <Input
+            className="pl-8"
+            placeholder="Search name, phone, area..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+
+        {view === "table" && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
+              Status:
+            </span>
+            {["all", ...LEAD_STATUSES].map((s) => {
+              const active = statusFilter === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setStatusFilter(s);
+                    setPage(1);
+                  }}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? "bg-emerald-600 text-white dark:bg-emerald-500"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                  }`}
+                >
+                  {s === "all" ? "All" : s}
+                </button>
+              );
+            })}
           </div>
+        )}
 
-          <Select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All Statuses</option>
-            {LEAD_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
+            Source:
+          </span>
+          {["all", ...LEAD_SOURCES].map((s) => {
+            const active = sourceFilter === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setSourceFilter(s);
+                  setPage(1);
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "bg-emerald-600 text-white dark:bg-emerald-500"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                }`}
+              >
+                {s === "all" ? "All" : s}
+              </button>
+            );
+          })}
+        </div>
 
-          <Select
-            value={sourceFilter}
-            onChange={(e) => {
-              setSourceFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All Sources</option>
-            {LEAD_SOURCES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            value={agentFilter}
-            onChange={(e) => {
-              setAgentFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All Agents</option>
-            <option value="unassigned">Unassigned</option>
-            {team.map((m) => (
-              <option key={m._id} value={m._id}>
-                {m.name}
-              </option>
-            ))}
-          </Select>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
+            Agent:
+          </span>
+          {[
+            { id: "all", label: "All" },
+            { id: "unassigned", label: "Unassigned" },
+            ...team.map((m) => ({ id: m._id, label: m.name })),
+          ].map((a) => {
+            const active = agentFilter === a.id;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setAgentFilter(a.id);
+                  setPage(1);
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "bg-emerald-600 text-white dark:bg-emerald-500"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                }`}
+              >
+                {a.label}
+              </button>
+            );
+          })}
         </div>
       </Card>
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading leads...</p>
       ) : view === "kanban" ? (
-        <div className="grid gap-3 overflow-x-auto pb-4 md:grid-cols-3 xl:grid-cols-6">
+        <div className="flex gap-3 overflow-x-auto pb-4">
           {LEAD_STATUSES.map((colStatus) => {
             const colLeads = leads.filter((l) => l.status === colStatus);
             return (
@@ -375,7 +414,7 @@ export default function LeadsPage() {
                 key={colStatus}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => handleStatusDrop(colStatus)}
-                className="flex min-w-[230px] flex-col rounded-lg border border-slate-200 bg-slate-100/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50"
+                className="flex w-[260px] min-w-[260px] shrink-0 flex-col rounded-lg border border-slate-200 bg-slate-100/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50"
               >
                 <div className="mb-2.5 flex items-center justify-between px-1">
                   <span className="text-xs font-semibold uppercase tracking-wide">
@@ -395,7 +434,7 @@ export default function LeadsPage() {
                       <div className="flex items-start justify-between gap-2">
                         <Link
                           href={`/leads/${lead._id}`}
-                          className="font-medium text-sm hover:text-emerald-600 hover:underline"
+                          className="min-w-0 flex-1 break-words text-sm font-medium hover:text-emerald-600 hover:underline"
                         >
                           {lead.name}
                         </Link>
@@ -407,7 +446,7 @@ export default function LeadsPage() {
                           target="_blank"
                           rel="noreferrer"
                           title="Chat on WhatsApp"
-                          className="text-emerald-600 hover:text-emerald-700"
+                          className="shrink-0 text-emerald-600 hover:text-emerald-700"
                         >
                           <MessageCircle className="h-4 w-4" />
                         </a>
@@ -418,9 +457,9 @@ export default function LeadsPage() {
                       <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                         {formatPKR(lead.budget)}
                       </p>
-                      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-zinc-400">
                         <span>{lead.source}</span>
-                        <span className="truncate max-w-[100px]">
+                        <span className="break-words text-right">
                           {lead.assignedTo?.name || "Unassigned"}
                         </span>
                       </div>

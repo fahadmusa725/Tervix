@@ -23,6 +23,7 @@ import { Button, Badge } from "@/components/ui/primitives";
 import type { UserRole } from "@/models/User";
 
 interface AppShellProps {
+  orgName?: string;
   user: {
     name: string;
     email: string;
@@ -41,22 +42,33 @@ interface NavItem {
 function SidebarNav({
   navItems,
   pathname,
+  orgName,
   user,
   onNavigate,
 }: {
   navItems: NavItem[];
   pathname: string;
+  orgName?: string;
   user: AppShellProps["user"];
   onNavigate: () => void;
 }) {
   return (
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">
-        <Link href="/dashboard" className="flex items-center gap-2 px-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-600 text-white font-bold">
+        <Link href="/dashboard" className="flex items-start gap-2.5 px-2">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-emerald-600 text-white font-bold">
             T
           </div>
-          <span className="text-lg font-bold tracking-tight">Tervix</span>
+          <div className="min-w-0">
+            <span className="block text-lg font-bold leading-tight tracking-tight">
+              Tervix
+            </span>
+            {orgName && (
+              <span className="block text-xs text-slate-500 dark:text-zinc-400 break-words">
+                {orgName}
+              </span>
+            )}
+          </div>
         </Link>
 
         <nav className="space-y-1">
@@ -92,16 +104,16 @@ function SidebarNav({
       </div>
 
       <div className="border-t border-slate-200 pt-4 dark:border-zinc-800">
-        <div className="mb-3 px-2">
-          <div className="flex items-center justify-between">
-            <p className="truncate text-sm font-medium">{user.name}</p>
+        <div className="mb-3 space-y-1 px-2">
+          <p className="text-sm font-medium break-words">{user.name}</p>
+          <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+            {user.email}
+          </p>
+          <div>
             <Badge variant={user.role === "admin" ? "success" : "default"}>
               {user.role}
             </Badge>
           </div>
-          <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
-            {user.email}
-          </p>
         </div>
         <Button
           variant="outline"
@@ -117,7 +129,7 @@ function SidebarNav({
   );
 }
 
-export function AppShell({ user, children }: AppShellProps) {
+export function AppShell({ orgName, user, children }: AppShellProps) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -162,6 +174,7 @@ export function AppShell({ user, children }: AppShellProps) {
         <SidebarNav
           navItems={navItems}
           pathname={pathname}
+          orgName={orgName}
           user={user}
           onNavigate={() => setMobileOpen(false)}
         />
@@ -184,6 +197,7 @@ export function AppShell({ user, children }: AppShellProps) {
             <SidebarNav
               navItems={navItems}
               pathname={pathname}
+              orgName={orgName}
               user={user}
               onNavigate={() => setMobileOpen(false)}
             />
