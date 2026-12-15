@@ -4,9 +4,9 @@ import { connectDB } from "@/lib/db";
 import { Organization } from "@/models/Organization";
 import {
   badRequestResponse,
-  forbiddenResponse,
   getTenantSession,
   notFoundResponse,
+  requireAdmin,
   unauthorizedResponse,
 } from "@/lib/tenant";
 import { updateOrgSchema } from "@/lib/validations/schemas";
@@ -25,9 +25,8 @@ export async function GET() {
 export async function PATCH(req: Request) {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
-  if (session.role !== "admin") {
-    return forbiddenResponse("Only admins can update organization settings");
-  }
+  const denied = requireAdmin(session);
+  if (denied) return denied;
 
   let body: unknown;
   try {

@@ -5,8 +5,8 @@ import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import {
   badRequestResponse,
-  forbiddenResponse,
   getTenantSession,
+  requireAdmin,
   tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
@@ -15,6 +15,8 @@ import { createAgentSchema } from "@/lib/validations/schemas";
 export async function GET() {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
+  const denied = requireAdmin(session);
+  if (denied) return denied;
 
   await connectDB();
   const members = await User.find(tenantFilter(session))
@@ -28,9 +30,8 @@ export async function GET() {
 export async function POST(req: Request) {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
-  if (session.role !== "admin") {
-    return forbiddenResponse("Only admins can add team members");
-  }
+  const denied = requireAdmin(session);
+  if (denied) return denied;
 
   let body: unknown;
   try {

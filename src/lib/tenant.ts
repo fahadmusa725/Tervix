@@ -33,6 +33,13 @@ export function forbiddenResponse(message = "Forbidden") {
   return NextResponse.json({ error: message }, { status: 403 });
 }
 
+export function requireAdmin(session: TenantSession) {
+  if (session.role !== "admin") {
+    return forbiddenResponse("Admin access required");
+  }
+  return null;
+}
+
 export function badRequestResponse(message: string, details?: unknown) {
   return NextResponse.json({ error: message, details }, { status: 400 });
 }
