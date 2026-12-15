@@ -371,36 +371,38 @@ export default function LeadsPage() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
-            Agent:
-          </span>
-          {[
-            { id: "all", label: "All" },
-            { id: "unassigned", label: "Unassigned" },
-            ...team.map((m) => ({ id: m._id, label: m.name })),
-          ].map((a) => {
-            const active = agentFilter === a.id;
-            return (
-              <button
-                key={a.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setAgentFilter(a.id);
-                  setPage(1);
-                }}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "bg-emerald-600 text-white dark:bg-emerald-500"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-                }`}
-              >
-                {a.label}
-              </button>
-            );
-          })}
-        </div>
+        {team.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
+              Agent:
+            </span>
+            {[
+              { id: "all", label: "All" },
+              { id: "unassigned", label: "Unassigned" },
+              ...team.map((m) => ({ id: m._id, label: m.name })),
+            ].map((a) => {
+              const active = agentFilter === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setAgentFilter(a.id);
+                    setPage(1);
+                  }}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? "bg-emerald-600 text-white dark:bg-emerald-500"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                  }`}
+                >
+                  {a.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </Card>
 
       {loading ? (
