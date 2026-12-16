@@ -1,9 +1,14 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { User, type UserRole } from "@/models/User";
+
+class RateLimitError extends CredentialsSignin {
+  code = "rate_limit";
+}
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -42,13 +47,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
+        const email = parsed.data.email.toLowerCase();
+        const ip = request ? getClientIp(request) : "unknown";
+        const rl = await checkRateLimit(`login:${email}:${ip}`, 10, 60_000);
+        if (!rl.allowed) {
+          throw new RateLimitError();
+        }
+
         await connectDB();
         const user = await User.findOne({
-          email: parsed.data.email.toLowerCase(),
+          email,
           isActive: true,
         }).select("+passwordHash");
 

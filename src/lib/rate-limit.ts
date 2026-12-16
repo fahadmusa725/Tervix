@@ -1,31 +1,56 @@
-type Bucket = {
+import mongoose, { Schema, type Document, type Model } from "mongoose";
+import { connectDB } from "@/lib/db";
+
+interface IRateLimit extends Document {
+  key: string;
   count: number;
-  resetAt: number;
-};
+  expiresAt: Date;
+}
 
-const buckets = new Map<string, Bucket>();
+const RateLimitSchema = new Schema<IRateLimit>({
+  key: { type: String, required: true, unique: true },
+  count: { type: Number, required: true, default: 1 },
+  expiresAt: { type: Date, required: true, index: { expires: 0 } },
+});
 
-export function checkRateLimit(
+const RateLimit: Model<IRateLimit> =
+  mongoose.models.RateLimit ||
+  mongoose.model<IRateLimit>("RateLimit", RateLimitSchema);
+
+export async function checkRateLimit(
   key: string,
   limit = 10,
   windowMs = 60_000
-): { allowed: boolean; retryAfterSeconds: number } {
-  const now = Date.now();
-  const existing = buckets.get(key);
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  await connectDB();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + windowMs);
 
-  if (!existing || now > existing.resetAt) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
+  const doc = await RateLimit.findOneAndUpdate(
+    { key, expiresAt: { $gt: now } },
+    { $inc: { count: 1 } },
+    { new: true }
+  );
+
+  if (!doc) {
+    await RateLimit.findOneAndUpdate(
+      { key },
+      { $set: { count: 1, expiresAt } },
+      { upsert: true, new: true }
+    );
     return { allowed: true, retryAfterSeconds: 0 };
   }
 
-  if (existing.count >= limit) {
+  if (doc.count > limit) {
     return {
       allowed: false,
-      retryAfterSeconds: Math.ceil((existing.resetAt - now) / 1000),
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((doc.expiresAt.getTime() - now.getTime()) / 1000)
+      ),
     };
   }
 
-  existing.count += 1;
   return { allowed: true, retryAfterSeconds: 0 };
 }
 

@@ -16,7 +16,7 @@ function slugify(value: string): string {
 
 export async function POST(req: Request) {
   const ip = getClientIp(req);
-  const rl = checkRateLimit(`register:${ip}`, 5, 60_000);
+  const rl = await checkRateLimit(`register:${ip}`, 5, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Try again in ${rl.retryAfterSeconds}s.` },

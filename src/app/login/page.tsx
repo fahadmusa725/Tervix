@@ -20,19 +20,6 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const check = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!check.ok) {
-        const data = await check.json().catch(() => ({}));
-        setError(data.error || "Invalid email or password");
-        setLoading(false);
-        return;
-      }
-
       const res = await signIn("credentials", {
         email,
         password,
@@ -40,7 +27,11 @@ export default function LoginPage() {
       });
 
       if (res?.error) {
-        setError("Invalid email or password");
+        setError(
+          res.code === "rate_limit"
+            ? "Too many login attempts. Please try again in a minute."
+            : "Invalid email or password"
+        );
         setLoading(false);
         return;
       }
