@@ -24,8 +24,13 @@ export async function GET(req: Request) {
   const status = searchParams.get("status")?.trim() || "";
   const source = searchParams.get("source")?.trim() || "";
   const agent = searchParams.get("agent")?.trim() || "";
-  const page = Math.max(1, Number(searchParams.get("page") || "1"));
-  const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") || "20")));
+  const rawPage = Number(searchParams.get("page"));
+  const rawLimit = Number(searchParams.get("limit"));
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit >= 1
+      ? Math.min(100, Math.floor(rawLimit))
+      : 20;
 
   const filter: Record<string, unknown> = leadScopeFilter(session);
 

@@ -15,7 +15,7 @@ export const registerSchema = z.object({
   city: z.string().min(2).max(60).default("Lahore"),
   name: z.string().min(2, "Name must be at least 2 characters").max(80),
   email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters").max(100),
+  password: z.string().min(8, "Password must be at least 8 characters").max(100),
 });
 
 export const loginSchema = z.object({
@@ -76,7 +76,7 @@ export const updatePropertySchema = createPropertySchema.partial();
 export const createAgentSchema = z.object({
   name: z.string().min(2).max(80),
   email: z.string().email(),
-  password: z.string().min(6).max(100),
+  password: z.string().min(8, "Password must be at least 8 characters").max(100),
 });
 
 export const updateOrgSchema = z.object({
