@@ -48,6 +48,14 @@ const CITIES_AREAS = [
 
 async function seed() {
   loadEnvLocal();
+  if (process.env.NODE_ENV === "production") {
+    console.error("Refusing to run seed in production (NODE_ENV=production).");
+    process.exit(1);
+  }
+  if (process.env.SEED_ALLOW !== "true") {
+    console.error("Refusing to run seed: set SEED_ALLOW=true to confirm.");
+    process.exit(1);
+  }
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error("MONGODB_URI is not set in environment or .env.local");
