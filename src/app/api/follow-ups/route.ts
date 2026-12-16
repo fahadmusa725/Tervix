@@ -3,12 +3,14 @@ import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { FollowUp } from "@/models/FollowUp";
 import { Lead } from "@/models/Lead";
+import { User } from "@/models/User";
 import {
   badRequestResponse,
   getTenantSession,
   isValidObjectId,
   leadScopeFilter,
   notFoundResponse,
+  tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
 import { createFollowUpSchema } from "@/lib/validations/schemas";
@@ -110,10 +112,18 @@ export async function POST(req: Request) {
   let assignedTo = new Types.ObjectId(session.userId);
   if (
     session.role === "admin" &&
-    parsed.data.assignedTo &&
-    isValidObjectId(parsed.data.assignedTo)
+    parsed.data.assignedTo
   ) {
-    assignedTo = new Types.ObjectId(parsed.data.assignedTo);
+    if (!isValidObjectId(parsed.data.assignedTo)) {
+      return badRequestResponse("Invalid assignedTo user ID");
+    }
+    const assignee = await User.findOne(
+      tenantFilter(session, { _id: new Types.ObjectId(parsed.data.assignedTo) })
+    ).select("_id");
+    if (!assignee) {
+      return badRequestResponse("Assigned user does not belong to your organization");
+    }
+    assignedTo = assignee._id as Types.ObjectId;
   } else if (lead.assignedTo) {
     assignedTo = lead.assignedTo;
   }

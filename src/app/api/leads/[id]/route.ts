@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { Lead } from "@/models/Lead";
 import { LeadActivity } from "@/models/LeadActivity";
 import { FollowUp } from "@/models/FollowUp";
+import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 import {
   badRequestResponse,
@@ -86,9 +87,22 @@ export async function PATCH(req: Request, context: RouteContext) {
   }
 
   if (parsed.data.linkedPropertyIds) {
-    updateData.linkedPropertyIds = parsed.data.linkedPropertyIds
-      .filter((pid) => isValidObjectId(pid))
-      .map((pid) => new Types.ObjectId(pid));
+    const uniqueIds = Array.from(new Set(parsed.data.linkedPropertyIds));
+    if (uniqueIds.some((pid) => !isValidObjectId(pid))) {
+      return badRequestResponse("Invalid property ID in linkedPropertyIds");
+    }
+    const objectIds = uniqueIds.map((pid) => new Types.ObjectId(pid));
+    if (objectIds.length > 0) {
+      const count = await Property.countDocuments(
+        tenantFilter(session, { _id: { $in: objectIds } })
+      );
+      if (count !== objectIds.length) {
+        return badRequestResponse(
+          "One or more linked properties do not belong to your organization"
+        );
+      }
+    }
+    updateData.linkedPropertyIds = objectIds;
   }
 
   const prevStatus = existing.status;
@@ -99,6 +113,16 @@ export async function PATCH(req: Request, context: RouteContext) {
   )
     .populate("assignedTo", "name email")
     .populate("linkedPropertyIds", "title type city area sizeValue sizeUnit price status");
+
+  if (updated && session.role === "admin" && parsed.data.assignedTo !== undefined) {
+    const nextFollowUpAssignee =
+      (updateData.assignedTo as Types.ObjectId | null) ??
+      new Types.ObjectId(session.userId);
+    await FollowUp.updateMany(
+      tenantFilter(session, { leadId: updated._id, completedAt: null }),
+      { $set: { assignedTo: nextFollowUpAssignee } }
+    );
+  }
 
   if (updated && parsed.data.status && parsed.data.status !== prevStatus) {
     await LeadActivity.create({
