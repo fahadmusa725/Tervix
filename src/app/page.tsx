@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Building2, KanbanSquare, CalendarClock, ShieldCheck } from "lucide-react";
 import { Button, Card } from "@/components/ui/primitives";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getTenantSession } from "@/lib/tenant";
 
 async function HeaderAuthActions() {
@@ -56,7 +57,7 @@ export default function HomePage() {
             </div>
             <span className="text-lg font-bold">Tervix</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Suspense
               fallback={
                 <Link href="/login">
@@ -66,6 +67,7 @@ export default function HomePage() {
             >
               <HeaderAuthActions />
             </Suspense>
+            <ThemeToggle />
           </div>
         </div>
       </header>
