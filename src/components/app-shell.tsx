@@ -10,15 +10,13 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
   Settings,
-  Sun,
   Users,
   KanbanSquare,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/components/theme-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, Badge } from "@/components/ui/primitives";
 import type { UserRole } from "@/models/User";
 
@@ -104,7 +102,7 @@ function SidebarNav({
       </div>
 
       <div className="border-t border-slate-200 pt-4 dark:border-zinc-800">
-        <div className="mb-3 space-y-1 px-2">
+        <div className="space-y-1 px-2">
           <p className="text-sm font-medium break-words">{user.name}</p>
           <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
             {user.email}
@@ -115,15 +113,6 @@ function SidebarNav({
             </Badge>
           </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full justify-start"
-          onClick={() => signOut({ callbackUrl: "/login" })}
-        >
-          <LogOut className="h-4 w-4" />
-          Sign out
-        </Button>
       </div>
     </div>
   );
@@ -131,7 +120,6 @@ function SidebarNav({
 
 export function AppShell({ orgName, user, children }: AppShellProps) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [badgeCount, setBadgeCount] = useState(0);
 
@@ -233,17 +221,15 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
                 </span>
               )}
             </Link>
+            <ThemeToggle />
             <Button
               variant="ghost"
               size="icon"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
+              onClick={() => signOut({ callbackUrl: "/login" })}
+              aria-label="Sign out"
+              title="Sign out"
             >
-              {theme === "dark" ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </header>
