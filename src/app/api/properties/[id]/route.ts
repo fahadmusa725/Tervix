@@ -8,6 +8,7 @@ import {
   getTenantSession,
   isValidObjectId,
   notFoundResponse,
+  requireAdmin,
   tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
@@ -34,6 +35,8 @@ export async function GET(_req: Request, context: RouteContext) {
 export async function PATCH(req: Request, context: RouteContext) {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
+  const denied = requireAdmin(session);
+  if (denied) return denied;
 
   const { id } = await context.params;
   if (!isValidObjectId(id)) return badRequestResponse("Invalid property ID");
@@ -66,6 +69,8 @@ export async function PATCH(req: Request, context: RouteContext) {
 export async function DELETE(_req: Request, context: RouteContext) {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
+  const denied = requireAdmin(session);
+  if (denied) return denied;
 
   const { id } = await context.params;
   if (!isValidObjectId(id)) return badRequestResponse("Invalid property ID");

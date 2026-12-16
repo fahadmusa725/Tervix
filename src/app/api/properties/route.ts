@@ -5,6 +5,7 @@ import { Property } from "@/models/Property";
 import {
   badRequestResponse,
   getTenantSession,
+  requireAdmin,
   tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
@@ -35,6 +36,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
+  const denied = requireAdmin(session);
+  if (denied) return denied;
 
   let body: unknown;
   try {
