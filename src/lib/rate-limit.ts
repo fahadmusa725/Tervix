@@ -27,19 +27,29 @@ export async function checkRateLimit(
   const expiresAt = new Date(now.getTime() + windowMs);
 
   const doc = await RateLimit.findOneAndUpdate(
-    { key, expiresAt: { $gt: now } },
-    { $inc: { count: 1 } },
-    { new: true }
+    { key },
+    [
+      {
+        $set: {
+          count: {
+            $cond: [
+              { $gt: ["$expiresAt", now] },
+              { $add: ["$count", 1] },
+              1,
+            ],
+          },
+          expiresAt: {
+            $cond: [
+              { $gt: ["$expiresAt", now] },
+              "$expiresAt",
+              expiresAt,
+            ],
+          },
+        },
+      },
+    ],
+    { upsert: true, returnDocument: "after", updatePipeline: true }
   );
-
-  if (!doc) {
-    await RateLimit.findOneAndUpdate(
-      { key },
-      { $set: { count: 1, expiresAt } },
-      { upsert: true, new: true }
-    );
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
 
   if (doc.count > limit) {
     return {
