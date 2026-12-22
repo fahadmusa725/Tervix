@@ -23,10 +23,21 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const createLeadSchema = z.object({
+const leadBaseSchema = z.object({
   name: z.string().min(2, "Name is required").max(100),
   phone: z.string().min(7, "Phone is required").max(25),
   email: z.string().email().optional().or(z.literal("")),
+  source: z.enum(LEAD_SOURCES),
+  budget: z.coerce.number().min(0),
+  interestedArea: z.string().max(120).optional(),
+  interestedCity: z.string().max(80).optional(),
+  propertyType: z.enum(LEAD_PROPERTY_TYPES),
+  notes: z.string().max(2000).optional(),
+  status: z.enum(LEAD_STATUSES),
+  assignedTo: z.string().optional().nullable(),
+});
+
+export const createLeadSchema = leadBaseSchema.extend({
   source: z.enum(LEAD_SOURCES).default("Other"),
   budget: z.coerce.number().min(0).default(0),
   interestedArea: z.string().max(120).optional().default(""),
@@ -34,10 +45,9 @@ export const createLeadSchema = z.object({
   propertyType: z.enum(LEAD_PROPERTY_TYPES).default("house"),
   notes: z.string().max(2000).optional().default(""),
   status: z.enum(LEAD_STATUSES).default("New"),
-  assignedTo: z.string().optional().nullable(),
 });
 
-export const updateLeadSchema = createLeadSchema.partial().extend({
+export const updateLeadSchema = leadBaseSchema.partial().extend({
   linkedPropertyIds: z.array(z.string()).optional(),
 });
 
@@ -59,7 +69,7 @@ export const updateFollowUpSchema = z.object({
   note: z.string().min(1).max(500).optional(),
 });
 
-export const createPropertySchema = z.object({
+const propertyBaseSchema = z.object({
   title: z.string().min(3, "Title is required").max(150),
   type: z.enum(PROPERTY_TYPES),
   city: z.string().min(2, "City is required").max(80),
@@ -67,11 +77,16 @@ export const createPropertySchema = z.object({
   sizeValue: z.coerce.number().positive("Size must be positive"),
   sizeUnit: z.enum(PROPERTY_SIZE_UNITS),
   price: z.coerce.number().positive("Price must be positive"),
+  status: z.enum(PROPERTY_STATUSES),
+  images: z.array(z.string().url("Must be a valid URL")),
+});
+
+export const createPropertySchema = propertyBaseSchema.extend({
   status: z.enum(PROPERTY_STATUSES).default("Available"),
   images: z.array(z.string().url("Must be a valid URL")).default([]),
 });
 
-export const updatePropertySchema = createPropertySchema.partial();
+export const updatePropertySchema = propertyBaseSchema.partial();
 
 export const createAgentSchema = z.object({
   name: z.string().min(2).max(80),
