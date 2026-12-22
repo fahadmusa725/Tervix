@@ -95,8 +95,24 @@ export const createAgentSchema = z.object({
 });
 
 export const updateOrgSchema = z.object({
-  name: z.string().min(2).max(100),
-  city: z.string().min(2).max(60),
-  phone: z.string().max(30).optional().default(""),
-  address: z.string().max(200).optional().default(""),
+  name: z.string().min(2).max(100).optional(),
+  city: z.string().min(2).max(60).optional(),
+  phone: z.string().max(30).optional(),
+  address: z.string().max(200).optional(),
+  leadFormEnabled: z.boolean().optional(),
+});
+
+export const publicLeadSchema = z.object({
+  slug: z.string().min(1).max(80),
+  name: z.string().trim().min(2, "Name is required").max(100),
+  phone: z.string().trim().min(7, "Phone is required").max(25),
+  city: z.string().trim().min(2, "City is required").max(80),
+  area: z.string().trim().min(2, "Area is required").max(120),
+  propertyType: z.enum(LEAD_PROPERTY_TYPES),
+  budget: z.coerce
+    .number()
+    .min(100_000, "Budget must be at least PKR 100,000")
+    .max(100_000_000_000),
+  message: z.string().trim().max(1000).optional().default(""),
+  website: z.string().max(200).optional().default(""),
 });

@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Copy, Check } from "lucide-react";
 import { Button, Card, Input } from "@/components/ui/primitives";
+import { useToast } from "@/components/ui/toast-provider";
 
 export function SettingsClient() {
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [slug, setSlug] = useState("");
+  const [leadFormEnabled, setLeadFormEnabled] = useState(false);
+  const [toggling, setToggling] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const toast = useToast();
 
   useEffect(() => {
     fetch("/api/org")
@@ -20,6 +27,8 @@ export function SettingsClient() {
           setCity(d.organization.city || "");
           setPhone(d.organization.phone || "");
           setAddress(d.organization.address || "");
+          setSlug(d.organization.slug || "");
+          setLeadFormEnabled(Boolean(d.organization.leadFormEnabled));
         }
       });
   }, []);
@@ -36,6 +45,36 @@ export function SettingsClient() {
     });
     setSaving(false);
     setMessage(res.ok ? "Organization settings saved." : "Failed to save settings.");
+  }
+
+  async function handleToggleLeadForm() {
+    const next = !leadFormEnabled;
+    setToggling(true);
+    const res = await fetch("/api/org", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ leadFormEnabled: next }),
+    });
+    setToggling(false);
+    if (res.ok) {
+      setLeadFormEnabled(next);
+      toast.success(next ? "Public lead form enabled." : "Public lead form disabled.");
+    } else {
+      toast.error("Failed to update lead form setting.");
+    }
+  }
+
+  async function handleCopyLink() {
+    if (!slug) return;
+    const url = `${window.location.origin}/f/${slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast.success("Public form link copied.");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Failed to copy link.");
+    }
   }
 
   return (
@@ -79,6 +118,37 @@ export function SettingsClient() {
             {saving ? "Saving..." : "Save Settings"}
           </Button>
         </form>
+      </Card>
+
+      <Card className="max-w-xl space-y-4 p-6">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="font-semibold">Public Lead Capture Form</h2>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Allow buyers to submit inquiries directly without logging in.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant={leadFormEnabled ? "default" : "outline"}
+            disabled={toggling}
+            onClick={handleToggleLeadForm}
+            aria-pressed={leadFormEnabled}
+          >
+            {leadFormEnabled ? "Enabled" : "Disabled"}
+          </Button>
+        </div>
+
+        {slug && (
+          <div className="flex items-center gap-2">
+            <Input readOnly value={`/f/${slug}`} aria-label="Public form path" />
+            <Button type="button" variant="outline" size="sm" onClick={handleCopyLink}>
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+        )}
       </Card>
     </div>
   );
