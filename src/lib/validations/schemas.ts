@@ -48,14 +48,14 @@ export const createActivitySchema = z.object({
 
 export const createFollowUpSchema = z.object({
   leadId: z.string().min(1),
-  dueAt: z.string().min(1),
+  dueAt: z.iso.datetime(),
   note: z.string().min(1, "Note is required").max(500),
   assignedTo: z.string().optional(),
 });
 
 export const updateFollowUpSchema = z.object({
   completed: z.boolean().optional(),
-  dueAt: z.string().optional(),
+  dueAt: z.iso.datetime().optional(),
   note: z.string().min(1).max(500).optional(),
 });
 

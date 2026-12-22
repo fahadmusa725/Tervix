@@ -202,7 +202,7 @@ export default function LeadDetailPage({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         leadId: id,
-        dueAt: followUpDue,
+        dueAt: new Date(followUpDue).toISOString(),
         note: followUpNote,
       }),
     });
