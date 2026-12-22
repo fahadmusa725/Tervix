@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Building2, Plus, Search, Trash2, X } from "lucide-react";
+import { Building2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast-provider";
@@ -32,6 +32,18 @@ const STATUS_VARIANT: Record<PropertyStatus, "success" | "warning" | "destructiv
   Sold: "destructive",
 };
 
+const EMPTY_FORM = {
+  title: "",
+  type: "house",
+  city: "Lahore",
+  area: "",
+  sizeValue: "10",
+  sizeUnit: "marla",
+  price: "",
+  status: "Available",
+  imageUrl: "",
+};
+
 export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
   const [items, setItems] = useState<PropertyItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,18 +51,9 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [showModal, setShowModal] = useState(false);
+  const [editingProperty, setEditingProperty] = useState<PropertyItem | null>(null);
 
-  const [form, setForm] = useState({
-    title: "",
-    type: "house",
-    city: "Lahore",
-    area: "",
-    sizeValue: "10",
-    sizeUnit: "marla",
-    price: "",
-    status: "Available",
-    imageUrl: "",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -78,48 +81,82 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
     });
   }, [loadProperties]);
 
-  async function handleCreate(e: React.FormEvent) {
+  function openCreateModal() {
+    setEditingProperty(null);
+    setForm(EMPTY_FORM);
+    setError("");
+    setShowModal(true);
+  }
+
+  function openEditModal(prop: PropertyItem) {
+    setEditingProperty(prop);
+    setForm({
+      title: prop.title,
+      type: prop.type,
+      city: prop.city,
+      area: prop.area,
+      sizeValue: String(prop.sizeValue),
+      sizeUnit: prop.sizeUnit,
+      price: String(prop.price),
+      status: prop.status,
+      imageUrl: prop.images?.[0] || "",
+    });
+    setError("");
+    setShowModal(true);
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    setEditingProperty(null);
+    setForm(EMPTY_FORM);
+    setError("");
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setSaving(true);
 
-    const res = await fetch("/api/properties", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: form.title,
-        type: form.type,
-        city: form.city,
-        area: form.area,
-        sizeValue: Number(form.sizeValue),
-        sizeUnit: form.sizeUnit,
-        price: Number(form.price),
-        status: form.status,
-        images: form.imageUrl.trim() ? [form.imageUrl.trim()] : [],
-      }),
-    });
+    const payload: Record<string, unknown> = {
+      title: form.title,
+      type: form.type,
+      city: form.city,
+      area: form.area,
+      sizeValue: Number(form.sizeValue),
+      sizeUnit: form.sizeUnit,
+      price: Number(form.price),
+      status: form.status,
+    };
+
+    const trimmedImage = form.imageUrl.trim();
+    if (!editingProperty) {
+      payload.images = trimmedImage ? [trimmedImage] : [];
+    } else if (trimmedImage !== (editingProperty.images?.[0] || "")) {
+      payload.images = trimmedImage ? [trimmedImage] : [];
+    }
+
+    const res = await fetch(
+      editingProperty ? `/api/properties/${editingProperty._id}` : "/api/properties",
+      {
+        method: editingProperty ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
 
     const data = await res.json().catch(() => ({}));
     setSaving(false);
 
     if (!res.ok) {
-      setError(data.error || "Failed to create property");
+      setError(
+        data.error ||
+          (editingProperty ? "Failed to update property" : "Failed to create property")
+      );
       return;
     }
 
-    setShowModal(false);
-    setForm({
-      title: "",
-      type: "house",
-      city: "Lahore",
-      area: "",
-      sizeValue: "10",
-      sizeUnit: "marla",
-      price: "",
-      status: "Available",
-      imageUrl: "",
-    });
-    toast.success("Property added.");
+    toast.success(editingProperty ? "Property updated." : "Property added.");
+    closeModal();
     loadProperties();
   }
 
@@ -160,7 +197,7 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
           </p>
         </div>
         {isAdmin && (
-          <Button size="sm" onClick={() => setShowModal(true)}>
+          <Button size="sm" onClick={openCreateModal}>
             <Plus className="h-4 w-4" />
             Add Property
           </Button>
@@ -280,14 +317,24 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
                       </option>
                     ))}
                   </Select>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => setDeleteId(prop._id)}
-                    aria-label="Delete property"
-                  >
-                    <Trash2 className="h-4 w-4 text-red-500" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => openEditModal(prop)}
+                      aria-label="Edit property"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setDeleteId(prop._id)}
+                      aria-label="Delete property"
+                    >
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    </Button>
+                  </div>
                 </div>
               )}
             </Card>
@@ -299,13 +346,15 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Add Property</h2>
-              <button onClick={() => setShowModal(false)}>
+              <h2 className="text-lg font-semibold">
+                {editingProperty ? "Edit Property" : "Add Property"}
+              </h2>
+              <button type="button" onClick={closeModal}>
                 <X className="h-5 w-5 text-slate-500" />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-3">
+            <form onSubmit={handleSubmit} className="space-y-3">
               {error && (
                 <div className="rounded-md bg-red-50 p-2.5 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
                   {error}
@@ -424,12 +473,16 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setShowModal(false)}
+                  onClick={closeModal}
                 >
                   Cancel
                 </Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? "Saving..." : "Add Property"}
+                  {saving
+                    ? "Saving..."
+                    : editingProperty
+                      ? "Save Changes"
+                      : "Add Property"}
                 </Button>
               </div>
             </form>
