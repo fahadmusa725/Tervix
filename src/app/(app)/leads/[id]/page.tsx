@@ -374,9 +374,11 @@ export default function LeadDetailPage({
                 <label className="mb-1 block text-xs font-medium">Budget (PKR)</label>
                 <Input
                   type="number"
-                  value={lead.budget}
+                  min={0}
+                  placeholder="25000000"
+                  value={lead.budget || ""}
                   onChange={(e) =>
-                    setLead({ ...lead, budget: Number(e.target.value) })
+                    setLead({ ...lead, budget: Number(e.target.value) || 0 })
                   }
                 />
     </div>
