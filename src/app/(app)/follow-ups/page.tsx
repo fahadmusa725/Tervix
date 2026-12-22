@@ -72,14 +72,6 @@ export default function FollowUpsPage() {
         <p className="text-sm text-slate-500 dark:text-zinc-400">
           Stay on top of scheduled client calls and site visits
         </p>
-        <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete Follow-up"
-        message="Are you sure you want to delete this follow-up?"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
     </div>
 
       <div className="flex flex-wrap gap-2">
@@ -111,14 +103,6 @@ export default function FollowUpsPage() {
         >
           Completed
         </Button>
-        <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete Follow-up"
-        message="Are you sure you want to delete this follow-up?"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
     </div>
 
       {loading ? (
@@ -147,14 +131,6 @@ export default function FollowUpsPage() {
                     <span className="font-semibold">Unknown Lead</span>
                   )}
                   <Badge>{item.leadId?.status || "Lead"}</Badge>
-                  <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete Follow-up"
-        message="Are you sure you want to delete this follow-up?"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
     </div>
                 <p className="text-sm">{item.note}</p>
                 <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400">
@@ -162,14 +138,6 @@ export default function FollowUpsPage() {
                   {new Date(item.dueAt).toLocaleString()}
                   {item.assignedTo?.name ? ` • ${item.assignedTo.name}` : ""}
                 </p>
-                <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete Follow-up"
-        message="Are you sure you want to delete this follow-up?"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
     </div>
 
               <div className="flex items-center gap-2">
@@ -189,25 +157,9 @@ export default function FollowUpsPage() {
                 >
                   <Trash2 className="h-4 w-4 text-red-500" />
                 </Button>
-                <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete Follow-up"
-        message="Are you sure you want to delete this follow-up?"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
     </div>
             </Card>
           ))}
-          <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete Follow-up"
-        message="Are you sure you want to delete this follow-up?"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
     </div>
       )}
       <ConfirmDialog

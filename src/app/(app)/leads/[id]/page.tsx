@@ -262,23 +262,7 @@ export default function LeadDetailPage({
             <p className="text-sm text-slate-500 dark:text-zinc-400">
               {lead.phone} • {formatPKR(lead.budget)}
             </p>
-            <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
-          <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
 
         <div className="flex items-center gap-2">
@@ -303,23 +287,7 @@ export default function LeadDetailPage({
             <Trash2 className="h-4 w-4" />
             Delete
           </Button>
-          <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
-        <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -333,14 +301,6 @@ export default function LeadDetailPage({
                   value={lead.name}
                   onChange={(e) => setLead({ ...lead, name: e.target.value })}
                 />
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               <div>
                 <label className="mb-1 block text-xs font-medium">Phone</label>
@@ -348,23 +308,7 @@ export default function LeadDetailPage({
                   value={lead.phone}
                   onChange={(e) => setLead({ ...lead, phone: e.target.value })}
                 />
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
-              <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -380,14 +324,6 @@ export default function LeadDetailPage({
                     </option>
                   ))}
                 </Select>
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               <div>
                 <label className="mb-1 block text-xs font-medium">Source</label>
@@ -401,14 +337,6 @@ export default function LeadDetailPage({
                     </option>
                   ))}
                 </Select>
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               <div>
                 <label className="mb-1 block text-xs font-medium">Property Type</label>
@@ -424,23 +352,7 @@ export default function LeadDetailPage({
                     </option>
                   ))}
                 </Select>
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
-              <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -453,14 +365,6 @@ export default function LeadDetailPage({
                     setLead({ ...lead, budget: Number(e.target.value) })
                   }
                 />
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               <div>
                 <label className="mb-1 block text-xs font-medium">City</label>
@@ -470,14 +374,6 @@ export default function LeadDetailPage({
                     setLead({ ...lead, interestedCity: e.target.value })
                   }
                 />
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               <div>
                 <label className="mb-1 block text-xs font-medium">Area</label>
@@ -487,23 +383,7 @@ export default function LeadDetailPage({
                     setLead({ ...lead, interestedArea: e.target.value })
                   }
                 />
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
-              <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
 
             {team.length > 0 && (
@@ -526,14 +406,6 @@ export default function LeadDetailPage({
                     </option>
                   ))}
                 </Select>
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
             )}
 
@@ -543,14 +415,6 @@ export default function LeadDetailPage({
                 value={lead.notes || ""}
                 onChange={(e) => setLead({ ...lead, notes: e.target.value })}
               />
-              <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
 
             <Button type="submit" disabled={saving}>
@@ -575,14 +439,6 @@ export default function LeadDetailPage({
               <Button type="button" variant="outline" onClick={handleLinkProperty}>
                 Link
               </Button>
-              <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
 
             <div className="mt-3 space-y-2">
@@ -597,14 +453,6 @@ export default function LeadDetailPage({
                       {p.area}, {p.city} • {p.sizeValue} {p.sizeUnit} •{" "}
                       {formatPKR(p.price)}
                     </p>
-                    <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
                   <Button
                     size="sm"
@@ -613,33 +461,9 @@ export default function LeadDetailPage({
                   >
                     Remove
                   </Button>
-                  <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               ))}
-              <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
-            <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
         </Card>
 
@@ -688,14 +512,6 @@ export default function LeadDetailPage({
                   <PhoneCall className="h-3.5 w-3.5" />
                   Call
                 </Button>
-                <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               <Textarea
                 required
@@ -717,14 +533,6 @@ export default function LeadDetailPage({
                   <div className="flex items-center justify-between text-xs text-slate-500">
                     <Badge>{act.type.replace("_", " ")}</Badge>
                     <span>{new Date(act.createdAt).toLocaleString()}</span>
-                    <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
                   <p className="mt-1">{act.content}</p>
                   {act.userId?.name && (
@@ -732,43 +540,11 @@ export default function LeadDetailPage({
                       by {act.userId.name}
                     </p>
                   )}
-                  <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
               ))}
-              <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
           </Card>
-          <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
-        <ConfirmDialog
-        open={confirmDeleteOpen}
-        title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
-        loading={deleting}
-        onConfirm={handleDeleteLead}
-        onCancel={() => setConfirmDeleteOpen(false)}
-      />
     </div>
       <ConfirmDialog
         open={confirmDeleteOpen}
