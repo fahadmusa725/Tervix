@@ -9,6 +9,7 @@ import {
   tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
+import { getPakistanDayBounds } from "@/lib/utils";
 
 export async function GET() {
   const session = await getTenantSession();
@@ -19,10 +20,7 @@ export async function GET() {
 
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  const endOfToday = new Date(now);
-  endOfToday.setHours(23, 59, 59, 999);
+  const { startOfToday, endOfToday } = getPakistanDayBounds(now);
 
   const [
     totalLeads,

@@ -14,6 +14,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/tenant";
 import { createFollowUpSchema } from "@/lib/validations/schemas";
+import { getPakistanDayBounds } from "@/lib/utils";
 
 export async function GET(req: Request) {
   const session = await getTenantSession();
@@ -24,11 +25,7 @@ export async function GET(req: Request) {
   const view = searchParams.get("view") || "today";
   const leadId = searchParams.get("leadId");
 
-  const now = new Date();
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  const endOfToday = new Date(now);
-  endOfToday.setHours(23, 59, 59, 999);
+  const { startOfToday, endOfToday } = getPakistanDayBounds();
 
   const baseFilter = leadScopeFilter(session);
   const filter: Record<string, unknown> = { ...baseFilter };

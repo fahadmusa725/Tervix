@@ -28,3 +28,19 @@ export function getWhatsAppUrl(phone: string, text?: string): string {
   const base = `https://wa.me/${normalized}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
+
+const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
+
+export function getPakistanDayBounds(now: Date = new Date()): {
+  startOfToday: Date;
+  endOfToday: Date;
+} {
+  const pkt = new Date(now.getTime() + PKT_OFFSET_MS);
+  const y = pkt.getUTCFullYear();
+  const m = pkt.getUTCMonth();
+  const d = pkt.getUTCDate();
+  return {
+    startOfToday: new Date(Date.UTC(y, m, d, 0, 0, 0, 0) - PKT_OFFSET_MS),
+    endOfToday: new Date(Date.UTC(y, m, d, 23, 59, 59, 999) - PKT_OFFSET_MS),
+  };
+}
