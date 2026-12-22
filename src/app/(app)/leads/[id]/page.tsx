@@ -40,6 +40,11 @@ interface PropertyItem {
   status: string;
 }
 
+interface MatchItem extends PropertyItem {
+  areaMatch: number;
+  aboveBudget: boolean;
+}
+
 interface LeadDetail {
   _id: string;
   name: string;
@@ -84,6 +89,8 @@ export default function LeadDetailPage({
   const [lead, setLead] = useState<LeadDetail | null>(null);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [properties, setProperties] = useState<PropertyItem[]>([]);
+  const [matches, setMatches] = useState<MatchItem[]>([]);
+  const [matchesReason, setMatchesReason] = useState("");
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -95,11 +102,12 @@ export default function LeadDetailPage({
   const [selectedPropertyId, setSelectedPropertyId] = useState("");
 
   const loadData = useCallback(async () => {
-    const [leadRes, actRes, propRes, teamRes] = await Promise.all([
+    const [leadRes, actRes, propRes, teamRes, matchRes] = await Promise.all([
       fetch(`/api/leads/${id}`),
       fetch(`/api/leads/${id}/activities`),
       fetch("/api/properties"),
       fetch("/api/team"),
+      fetch(`/api/leads/${id}/matches`),
     ]);
 
     if (leadRes.ok) {
@@ -117,6 +125,11 @@ export default function LeadDetailPage({
     if (teamRes.ok) {
       const d = await teamRes.json();
       setTeam(d.members || []);
+    }
+    if (matchRes.ok) {
+      const d = await matchRes.json();
+      setMatches(d.items || []);
+      setMatchesReason(d.reason || "");
     }
     setLoading(false);
   }, [id]);
@@ -215,19 +228,20 @@ export default function LeadDetailPage({
     }
   }
 
-  async function handleLinkProperty() {
-    if (!lead || !selectedPropertyId) return;
+  async function handleLinkProperty(propId?: string) {
+    const targetId = propId || selectedPropertyId;
+    if (!lead || !targetId) return;
     const currentIds = lead.linkedPropertyIds.map((p) => p._id);
-    if (currentIds.includes(selectedPropertyId)) return;
+    if (currentIds.includes(targetId)) return;
 
     await fetch(`/api/leads/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        linkedPropertyIds: [...currentIds, selectedPropertyId],
+        linkedPropertyIds: [...currentIds, targetId],
       }),
     });
-    setSelectedPropertyId("");
+    if (!propId) setSelectedPropertyId("");
     loadData();
   }
 
@@ -436,7 +450,7 @@ export default function LeadDetailPage({
                   </option>
                 ))}
               </Select>
-              <Button type="button" variant="outline" onClick={handleLinkProperty}>
+              <Button type="button" variant="outline" onClick={() => handleLinkProperty()}>
                 Link
               </Button>
     </div>
@@ -463,8 +477,67 @@ export default function LeadDetailPage({
                   </Button>
     </div>
               ))}
-    </div>
-    </div>
+            </div>
+          </div>
+
+          {lead.status !== "Closed Won" && lead.status !== "Closed Lost" && (
+            <div className="mt-6 border-t border-slate-200 pt-5 dark:border-zinc-800">
+              <h3 className="font-semibold">Matching Properties</h3>
+              {matches.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400">
+                  {matchesReason || "No matching available properties found."}
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {matches.map((p) => (
+                    <div
+                      key={p._id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2.5 text-sm dark:border-zinc-800"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-medium">{p.title}</p>
+                          {p.areaMatch === 1 && (
+                            <Badge variant="success">Area match</Badge>
+                          )}
+                          {p.aboveBudget && (
+                            <Badge variant="warning">Above budget</Badge>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
+                          {p.area}, {p.city} • {p.sizeValue} {p.sizeUnit} •{" "}
+                          {formatPKR(p.price)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={getWhatsAppUrl(
+                            lead.phone,
+                            `Assalam-o-Alaikum ${lead.name}, we have a matching property: ${p.title} (${p.sizeValue} ${p.sizeUnit}) in ${p.area}, ${p.city} for ${formatPKR(p.price)}.`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button type="button" size="sm" variant="outline">
+                            <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                            WhatsApp
+                          </Button>
+                        </a>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleLinkProperty(p._id)}
+                        >
+                          Link
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </Card>
 
         <div className="space-y-6">
