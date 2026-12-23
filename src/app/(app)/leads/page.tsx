@@ -263,7 +263,7 @@ export default function LeadsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Leads & Pipeline</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Leads</h1>
           <p className="text-sm text-slate-500 dark:text-zinc-400">
             Drag cards across stages or switch to table view
           </p>
@@ -291,7 +291,7 @@ export default function LeadsPage() {
 
           <Button variant="outline" size="sm" onClick={() => setShowCsvModal(true)}>
             <Upload className="h-4 w-4" />
-            Import CSV
+            Import from Excel (CSV)
           </Button>
 
           <Button size="sm" onClick={() => setShowNewModal(true)}>
@@ -346,7 +346,7 @@ export default function LeadsPage() {
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
-            Source:
+            Came From:
           </span>
           {["all", ...LEAD_SOURCES].map((s) => {
             const active = sourceFilter === s;
@@ -481,7 +481,7 @@ export default function LeadsPage() {
                   <th className="px-4 py-3">Name</th>
                   <th className="px-4 py-3">Phone</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Source</th>
+                  <th className="px-4 py-3">Came From</th>
                   <th className="px-4 py-3">Budget</th>
                   <th className="px-4 py-3">Area / City</th>
                   <th className="px-4 py-3">Agent</th>
@@ -531,7 +531,7 @@ export default function LeadsPage() {
                 {leads.length === 0 && (
                   <tr>
                     <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
-                      No leads found.
+                      No leads found. Click New Lead or Import from Excel (CSV) to add buyers.
                     </td>
                   </tr>
                 )}
@@ -626,7 +626,7 @@ export default function LeadsPage() {
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Source</label>
+                  <label className="mb-1 block text-xs font-medium">Came From</label>
                   <Select
                     value={form.source}
                     onChange={(e) => setForm({ ...form, source: e.target.value })}
@@ -736,7 +736,7 @@ export default function LeadsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Import Leads from CSV</h2>
+              <h2 className="text-lg font-semibold">Import Leads from Excel (CSV)</h2>
               <button onClick={() => setShowCsvModal(false)}>
                 <X className="h-5 w-5 text-slate-500" />
               </button>

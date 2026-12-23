@@ -140,7 +140,7 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/leads", label: "Leads & Pipeline", icon: KanbanSquare },
+    { href: "/leads", label: "Leads", icon: KanbanSquare },
     {
       href: "/follow-ups",
       label: "Follow-ups",
@@ -212,7 +212,7 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
 
           <div className="flex items-center gap-2">
             <Link href="/follow-ups" className="relative">
-              <Button variant="ghost" size="icon" aria-label="Follow-ups">
+              <Button variant="ghost" size="icon" aria-label="Follow-ups" title="Follow-ups">
                 <CalendarClock className="h-4 w-4" />
               </Button>
               {badgeCount > 0 && (

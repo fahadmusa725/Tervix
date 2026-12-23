@@ -222,9 +222,9 @@ export default function LeadDetailPage({
     if (res.ok) {
       setFollowUpDue("");
       setFollowUpNote("");
-      toast.success("Follow-up scheduled.");
+      toast.success("Reminder set.");
     } else {
-      toast.error("Failed to schedule follow-up.");
+      toast.error("Failed to set reminder.");
     }
   }
 
@@ -267,7 +267,7 @@ export default function LeadDetailPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link href="/leads">
-            <Button variant="outline" size="icon">
+            <Button variant="outline" size="icon" aria-label="Back to Leads" title="Back to Leads">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
@@ -340,7 +340,7 @@ export default function LeadDetailPage({
                 </Select>
     </div>
               <div>
-                <label className="mb-1 block text-xs font-medium">Source</label>
+                <label className="mb-1 block text-xs font-medium">Came From</label>
                 <Select
                   value={lead.source}
                   onChange={(e) => setLead({ ...lead, source: e.target.value })}
@@ -439,13 +439,16 @@ export default function LeadDetailPage({
           </form>
 
           <div className="mt-6 border-t border-slate-200 pt-5 dark:border-zinc-800">
-            <h3 className="font-semibold">Linked Properties</h3>
+            <h3 className="font-semibold">Shortlisted Properties</h3>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Properties you showed or the buyer liked
+            </p>
             <div className="mt-2 flex gap-2">
               <Select
                 value={selectedPropertyId}
                 onChange={(e) => setSelectedPropertyId(e.target.value)}
               >
-                <option value="">Select a property to link...</option>
+                <option value="">Select a property to shortlist...</option>
                 {properties.map((p) => (
                   <option key={p._id} value={p._id}>
                     {p.title} ({p.city} - {formatPKR(p.price)})
@@ -453,7 +456,7 @@ export default function LeadDetailPage({
                 ))}
               </Select>
               <Button type="button" variant="outline" onClick={() => handleLinkProperty()}>
-                Link
+                Add to shortlist
               </Button>
     </div>
 
@@ -484,10 +487,13 @@ export default function LeadDetailPage({
 
           {lead.status !== "Closed Won" && lead.status !== "Closed Lost" && (
             <div className="mt-6 border-t border-slate-200 pt-5 dark:border-zinc-800">
-              <h3 className="font-semibold">Matching Properties</h3>
+              <h3 className="font-semibold">Suggested Properties</h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Available properties that fit this buyer&apos;s budget and city
+              </p>
               {matches.length === 0 ? (
                 <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400">
-                  {matchesReason || "No matching available properties found."}
+                  {matchesReason || "No matching available properties found. Update the buyer's city or budget, or add properties."}
                 </p>
               ) : (
                 <div className="mt-3 space-y-2">
@@ -531,7 +537,7 @@ export default function LeadDetailPage({
                           variant="outline"
                           onClick={() => handleLinkProperty(p._id)}
                         >
-                          Link
+                          Add to shortlist
                         </Button>
                       </div>
                     </div>
@@ -544,10 +550,13 @@ export default function LeadDetailPage({
 
         <div className="space-y-6">
           <Card className="p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold">
+            <h2 className="flex items-center gap-2 font-semibold">
               <CalendarPlus className="h-4 w-4 text-emerald-600" />
-              Schedule Follow-up
+              Set a Reminder
             </h2>
+            <p className="mb-3 text-xs text-slate-500 dark:text-zinc-400">
+              When should you contact this buyer again?
+            </p>
             <form onSubmit={handleAddFollowUp} className="space-y-3">
               <DateTimePicker
                 value={followUpDue}
@@ -560,13 +569,13 @@ export default function LeadDetailPage({
                 onChange={(e) => setFollowUpNote(e.target.value)}
               />
               <Button type="submit" size="sm" className="w-full">
-                Schedule
+                Set Reminder
               </Button>
             </form>
           </Card>
 
           <Card className="p-5">
-            <h2 className="mb-3 font-semibold">Activity Timeline</h2>
+            <h2 className="mb-3 font-semibold">Call Notes and History</h2>
             <form onSubmit={handleAddActivity} className="space-y-2">
               <div className="flex gap-2">
                 <Button

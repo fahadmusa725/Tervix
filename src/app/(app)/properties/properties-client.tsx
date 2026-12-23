@@ -268,7 +268,9 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
         <p className="text-sm text-slate-500">Loading properties...</p>
       ) : items.length === 0 ? (
         <Card className="p-8 text-center text-sm text-slate-500">
-          No properties found.
+          {isAdmin
+            ? "No properties found. Click Add Property to list your first property."
+            : "No properties found."}
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -323,6 +325,7 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
                       variant="ghost"
                       onClick={() => openEditModal(prop)}
                       aria-label="Edit property"
+                      title="Edit property"
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -331,6 +334,7 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
                       variant="ghost"
                       onClick={() => setDeleteId(prop._id)}
                       aria-label="Delete property"
+                      title="Delete property"
                     >
                       <Trash2 className="h-4 w-4 text-red-500" />
                     </Button>

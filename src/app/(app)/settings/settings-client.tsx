@@ -123,9 +123,9 @@ export function SettingsClient() {
       <Card className="max-w-xl space-y-4 p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="font-semibold">Public Lead Capture Form</h2>
+            <h2 className="font-semibold">Customer Inquiry Form</h2>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
-              Allow buyers to submit inquiries directly without logging in.
+              Share this link in Facebook ads or WhatsApp. Buyers fill it and appear in your Leads.
             </p>
           </div>
           <Button

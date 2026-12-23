@@ -109,7 +109,7 @@ export default function FollowUpsPage() {
         <p className="text-sm text-slate-500">Loading follow-ups...</p>
       ) : items.length === 0 ? (
         <Card className="p-8 text-center text-sm text-slate-500">
-          No follow-ups in this view.
+          No reminders here. Open any lead to set a reminder.
         </Card>
       ) : (
         <div className="space-y-2.5">
@@ -153,7 +153,8 @@ export default function FollowUpsPage() {
                   size="icon"
                   variant="ghost"
                   onClick={() => setDeleteId(item._id)}
-                  aria-label="Delete follow-up"
+                  aria-label="Delete reminder"
+                  title="Delete reminder"
                 >
                   <Trash2 className="h-4 w-4 text-red-500" />
                 </Button>

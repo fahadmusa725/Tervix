@@ -106,10 +106,13 @@ export default function DashboardPage() {
 
         <Card className="p-4">
           <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-            <span className="text-xs font-medium uppercase">Conversion Rate</span>
+            <span className="text-xs font-medium uppercase">Deals Won</span>
             <TrendingUp className="h-4 w-4 text-emerald-600" />
           </div>
           <p className="mt-2 text-2xl font-bold">{data.conversionRate}%</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+            Share of total leads marked Closed Won
+          </p>
         </Card>
       </div>
 
@@ -135,7 +138,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card className="p-5">
-          <h2 className="font-semibold">Leads by Source</h2>
+          <h2 className="font-semibold">Leads by Came From</h2>
           <div className="mt-4 space-y-3">
             {data.leadsBySource.map((item) => (
               <div key={item.source} className="space-y-1">
