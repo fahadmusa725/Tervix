@@ -12,6 +12,7 @@ import {
   tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
+import { hasOtherAgentPhoneConflict, OTHER_AGENT_PHONE_ERROR } from "@/lib/phone";
 import { createLeadSchema } from "@/lib/validations/schemas";
 
 export async function GET(req: Request) {
@@ -97,6 +98,13 @@ export async function POST(req: Request) {
   }
 
   await connectDB();
+
+  if (await hasOtherAgentPhoneConflict(session, parsed.data.phone)) {
+    return NextResponse.json(
+      { error: OTHER_AGENT_PHONE_ERROR },
+      { status: 409 }
+    );
+  }
 
   let assignedTo: Types.ObjectId | null = null;
   if (session.role === "agent") {

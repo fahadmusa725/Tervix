@@ -637,7 +637,13 @@ export default function LeadsPage() {
                     placeholder="03001234567"
                   />
                   {(phoneDup.matches.length > 0 || phoneDup.hasOtherAgentMatch) && (
-                    <div className="mt-1.5 space-y-1 rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                    <div
+                      className={`mt-1.5 space-y-1 rounded-md p-2 text-xs ${
+                        phoneDup.hasOtherAgentMatch
+                          ? "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300"
+                          : "bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                      }`}
+                    >
                       {phoneDup.matches.map((m) => (
                         <p key={m._id}>
                           This number is already saved as{" "}
@@ -776,11 +782,17 @@ export default function LeadsPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setShowNewModal(false)}
+                  onClick={() => {
+                    setShowNewModal(false);
+                    setPhoneDup({ matches: [], hasOtherAgentMatch: false });
+                  }}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving}>
+                <Button
+                  type="submit"
+                  disabled={saving || phoneDup.hasOtherAgentMatch}
+                >
                   {saving ? "Saving..." : "Create Lead"}
                 </Button>
               </div>

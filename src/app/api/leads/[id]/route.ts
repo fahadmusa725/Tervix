@@ -12,9 +12,15 @@ import {
   isValidObjectId,
   leadScopeFilter,
   notFoundResponse,
+  requireAdmin,
   tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
+import {
+  getPhoneLast10,
+  hasOtherAgentPhoneConflict,
+  OTHER_AGENT_PHONE_ERROR,
+} from "@/lib/phone";
 import { updateLeadSchema } from "@/lib/validations/schemas";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -65,6 +71,19 @@ export async function PATCH(req: Request, context: RouteContext) {
     leadScopeFilter(session, { _id: new Types.ObjectId(id) })
   );
   if (!existing) return notFoundResponse("Lead not found");
+
+  if (
+    session.role === "agent" &&
+    parsed.data.phone !== undefined &&
+    getPhoneLast10(parsed.data.phone) !== getPhoneLast10(existing.phone)
+  ) {
+    if (await hasOtherAgentPhoneConflict(session, parsed.data.phone, id)) {
+      return NextResponse.json(
+        { error: OTHER_AGENT_PHONE_ERROR },
+        { status: 409 }
+      );
+    }
+  }
 
   const updateData: Record<string, unknown> = { ...parsed.data };
 
@@ -141,6 +160,8 @@ export async function PATCH(req: Request, context: RouteContext) {
 export async function DELETE(_req: Request, context: RouteContext) {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
+  const denied = requireAdmin(session);
+  if (denied) return denied;
 
   const { id } = await context.params;
   if (!isValidObjectId(id)) return badRequestResponse("Invalid lead ID");

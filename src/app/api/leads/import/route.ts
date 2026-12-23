@@ -8,6 +8,7 @@ import {
   getTenantSession,
   unauthorizedResponse,
 } from "@/lib/tenant";
+import { hasOtherAgentPhoneConflict, OTHER_AGENT_PHONE_ERROR } from "@/lib/phone";
 import { createLeadSchema } from "@/lib/validations/schemas";
 
 export async function POST(req: Request) {
@@ -29,31 +30,44 @@ export async function POST(req: Request) {
     return badRequestResponse("Maximum 500 rows allowed per import");
   }
 
+  await connectDB();
+
   const validDocs: Array<Record<string, unknown>> = [];
   const errors: Array<{ row: number; message: string }> = [];
 
-  body.rows.forEach((raw, idx) => {
-    const parsed = createLeadSchema.safeParse(raw);
+  for (let idx = 0; idx < body.rows.length; idx++) {
+    const parsed = createLeadSchema.safeParse(body.rows[idx]);
     if (!parsed.success) {
       errors.push({
         row: idx + 1,
         message: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(", "),
       });
-    } else {
-      validDocs.push({
-        ...parsed.data,
-        orgId: new Types.ObjectId(session.orgId),
-        assignedTo:
-          session.role === "agent" ? new Types.ObjectId(session.userId) : null,
-      });
+      continue;
     }
-  });
+
+    if (
+      session.role === "agent" &&
+      (await hasOtherAgentPhoneConflict(session, parsed.data.phone))
+    ) {
+      errors.push({
+        row: idx + 1,
+        message: OTHER_AGENT_PHONE_ERROR,
+      });
+      continue;
+    }
+
+    validDocs.push({
+      ...parsed.data,
+      orgId: new Types.ObjectId(session.orgId),
+      assignedTo:
+        session.role === "agent" ? new Types.ObjectId(session.userId) : null,
+    });
+  }
 
   if (validDocs.length === 0) {
     return badRequestResponse("No valid rows to import", errors);
   }
 
-  await connectDB();
   const inserted = await Lead.insertMany(validDocs);
 
   await LeadActivity.insertMany(
