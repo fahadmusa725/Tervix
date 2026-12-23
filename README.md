@@ -96,6 +96,12 @@ The screenshots show seeded demo data from the seed script.
 3. **Environment variables**: Copy `.env.example` to `.env.local` and configure:
    - `MONGODB_URI`: MongoDB connection string
    - `AUTH_SECRET`: Secret key for Auth.js JWT/session signing
+   - `APP_URL`: Public base URL of the app (used for password reset and alert links)
+   - `EMAIL_HOST`: SMTP server host
+   - `EMAIL_PORT`: SMTP server port (e.g. `465` or `587`)
+   - `EMAIL_USER`: SMTP username / sender address
+   - `EMAIL_PASS`: SMTP password or app password
+   - `EMAIL_FROM_NAME`: Display name for outgoing emails
    - `SEED_ALLOW` (optional): Set to `true` to allow running the seed script
 
 4. **Seed demo data** (refuses to run in `production` or without `SEED_ALLOW=true`):
@@ -118,4 +124,4 @@ The screenshots show seeded demo data from the seed script.
 
 ## Deployment
 
-Deploy on Vercel with MongoDB Atlas. Set `MONGODB_URI` and `AUTH_SECRET` in your Vercel project environment variables. Do not set `SEED_ALLOW` in production; the seed script refuses to run when `NODE_ENV=production`.
+Deploy on Vercel with MongoDB Atlas. Set `MONGODB_URI`, `AUTH_SECRET`, `APP_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, and `EMAIL_FROM_NAME` in your Vercel project environment variables. Do not set `SEED_ALLOW` in production; the seed script refuses to run when `NODE_ENV=production`.

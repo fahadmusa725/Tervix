@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signOut } from "next-auth/react";
+import { signIn, signOut } from "next-auth/react";
 import { KeyRound } from "lucide-react";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -44,15 +44,31 @@ export function AccountClient({
     });
 
     const data = await res.json().catch(() => ({}));
-    setSaving(false);
 
     if (!res.ok) {
+      setSaving(false);
       setError(data.error || "Failed to change password");
       return;
     }
 
-    toast.success("Password changed. Please sign in again.");
-    await signOut({ callbackUrl: "/login?passwordChanged=1" });
+    const reLogin = await signIn("credentials", {
+      email: user.email,
+      password: newPassword,
+      redirect: false,
+    });
+
+    setSaving(false);
+
+    if (reLogin?.error) {
+      toast.success("Password changed. Please sign in again.");
+      await signOut({ callbackUrl: "/login?passwordChanged=1" });
+      return;
+    }
+
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    toast.success("Password changed. Other devices have been signed out.");
   }
 
   return (
@@ -84,7 +100,7 @@ export function AccountClient({
           Change Password
         </h2>
         <p className="mb-4 text-xs text-slate-500 dark:text-zinc-400">
-          After changing your password, you will be signed out and asked to sign in again.
+          Changing your password will keep you signed in here and sign out your other devices.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

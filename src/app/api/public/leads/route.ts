@@ -1,7 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
+import { escapeHtml, getAppUrl, sendMail } from "@/lib/mail";
+import { formatPKR } from "@/lib/utils";
 import { Organization } from "@/models/Organization";
 import { Lead, LEAD_SOURCES, type LeadSource } from "@/models/Lead";
+import { User } from "@/models/User";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { publicLeadSchema } from "@/lib/validations/schemas";
 
@@ -46,7 +49,7 @@ export async function POST(req: Request) {
     slug: slug.toLowerCase(),
     leadFormEnabled: true,
   })
-    .select("_id")
+    .select("_id name")
     .lean();
 
   if (!org) {
@@ -71,7 +74,7 @@ export async function POST(req: Request) {
     ? (srcParam as LeadSource)
     : "Other";
 
-  await Lead.create({
+  const lead = await Lead.create({
     orgId: org._id,
     assignedTo: null,
     name,
@@ -83,6 +86,68 @@ export async function POST(req: Request) {
     propertyType,
     notes: message,
     status: "New",
+  });
+
+  after(async () => {
+    try {
+      const admins = await User.find({
+        orgId: org._id,
+        role: "admin",
+        isActive: true,
+      })
+        .select("email")
+        .lean();
+
+      const recipients = admins.map((a) => a.email).filter(Boolean);
+      if (recipients.length === 0) return;
+
+      const appUrl = getAppUrl();
+      const leadUrl = appUrl ? `${appUrl}/leads/${lead._id.toString()}` : "";
+      const budgetText = formatPKR(budget || 0);
+
+      const textLines = [
+        `New inquiry received for ${org.name}`,
+        "",
+        `Name: ${name}`,
+        `Phone: ${phone}`,
+        `City: ${city}`,
+        `Area: ${area}`,
+        `Property Type: ${propertyType}`,
+        `Budget: ${budgetText}`,
+        `Came From: ${source}`,
+      ];
+      if (message) textLines.push(`Message: ${message}`);
+      if (leadUrl) textLines.push("", `View lead: ${leadUrl}`);
+
+      const htmlParts = [
+        `<p>New inquiry received for <strong>${escapeHtml(org.name)}</strong>:</p>`,
+        `<ul>`,
+        `<li><strong>Name:</strong> ${escapeHtml(name)}</li>`,
+        `<li><strong>Phone:</strong> ${escapeHtml(phone)}</li>`,
+        `<li><strong>City:</strong> ${escapeHtml(city)}</li>`,
+        `<li><strong>Area:</strong> ${escapeHtml(area)}</li>`,
+        `<li><strong>Property Type:</strong> ${escapeHtml(propertyType)}</li>`,
+        `<li><strong>Budget:</strong> ${escapeHtml(budgetText)}</li>`,
+        `<li><strong>Came From:</strong> ${escapeHtml(source)}</li>`,
+        message ? `<li><strong>Message:</strong> ${escapeHtml(message)}</li>` : "",
+        `</ul>`,
+        leadUrl
+          ? `<p><a href="${escapeHtml(leadUrl)}">View Lead in Tervix</a></p>`
+          : "",
+      ];
+
+      await sendMail({
+        to: recipients,
+        subject: `New inquiry: ${name} (${city})`,
+        text: textLines.join("\n"),
+        html: htmlParts.join(""),
+      });
+    } catch (err) {
+      console.error(
+        "Inquiry alert email error:",
+        err instanceof Error ? err.message : "unknown error"
+      );
+    }
   });
 
   return NextResponse.json({ ok: true }, { status: 201 });
