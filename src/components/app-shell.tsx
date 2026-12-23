@@ -143,7 +143,7 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
     { href: "/leads", label: "Leads", icon: KanbanSquare },
     {
       href: "/follow-ups",
-      label: "Follow-ups",
+      label: "Reminders",
       icon: CalendarClock,
       badge: badgeCount,
     },
@@ -212,7 +212,7 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
 
           <div className="flex items-center gap-2">
             <Link href="/follow-ups" className="relative">
-              <Button variant="ghost" size="icon" aria-label="Follow-ups" title="Follow-ups">
+              <Button variant="ghost" size="icon" aria-label="Reminders" title="Reminders">
                 <CalendarClock className="h-4 w-4" />
               </Button>
               {badgeCount > 0 && (

@@ -83,7 +83,7 @@ export default function HomePage() {
           <p className="mt-4 text-base text-slate-600 dark:text-zinc-400 sm:text-lg">
             Tervix is a multi-tenant CRM tailored for real estate teams in Lahore,
             Karachi, Islamabad, and Rawalpindi. Track PKR budgets, marla/kanal
-            inventory, WhatsApp follow-ups, and agent performance.
+            inventory, WhatsApp reminders, and agent performance.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Suspense
@@ -109,7 +109,7 @@ export default function HomePage() {
           </Card>
           <Card className="p-5">
             <CalendarClock className="h-6 w-6 text-emerald-600" />
-            <h3 className="mt-3 font-semibold">Follow-up Reminders</h3>
+            <h3 className="mt-3 font-semibold">Reminders</h3>
             <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
               Today and Overdue views with live notification badges so no client
               is forgotten.

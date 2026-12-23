@@ -91,6 +91,10 @@ export default function LeadsPage() {
   });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [phoneDup, setPhoneDup] = useState<{
+    matches: Array<{ _id: string; name: string; status: string }>;
+    hasOtherAgentMatch: boolean;
+  }>({ matches: [], hasOtherAgentMatch: false });
 
   const [csvRows, setCsvRows] = useState<Array<Record<string, string>>>([]);
   const [csvErrors, setCsvErrors] = useState<Array<{ row: number; message: string }>>([]);
@@ -151,6 +155,37 @@ export default function LeadsPage() {
     }
   }
 
+  useEffect(() => {
+    if (!showNewModal) return;
+    const digits = form.phone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      queueMicrotask(() =>
+        setPhoneDup({ matches: [], hasOtherAgentMatch: false })
+      );
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(() => {
+      fetch(`/api/leads/check-phone?phone=${encodeURIComponent(form.phone)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (active && d) {
+            setPhoneDup({
+              matches: d.matches || [],
+              hasOtherAgentMatch: Boolean(d.hasOtherAgentMatch),
+            });
+          }
+        })
+        .catch(() => {});
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [form.phone, showNewModal]);
+
   async function handleCreateLead(e: React.FormEvent) {
     e.preventDefault();
     setFormError("");
@@ -175,6 +210,7 @@ export default function LeadsPage() {
     }
 
     setShowNewModal(false);
+    setPhoneDup({ matches: [], hasOtherAgentMatch: false });
     setForm({
       name: "",
       phone: "",
@@ -277,7 +313,7 @@ export default function LeadsPage() {
               onClick={() => setView("kanban")}
             >
               <KanbanSquare className="h-4 w-4" />
-              Kanban
+              Board
             </Button>
             <Button
               size="sm"
@@ -600,6 +636,27 @@ export default function LeadsPage() {
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     placeholder="03001234567"
                   />
+                  {(phoneDup.matches.length > 0 || phoneDup.hasOtherAgentMatch) && (
+                    <div className="mt-1.5 space-y-1 rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                      {phoneDup.matches.map((m) => (
+                        <p key={m._id}>
+                          This number is already saved as{" "}
+                          <Link
+                            href={`/leads/${m._id}`}
+                            className="font-medium underline"
+                          >
+                            {m.name}
+                          </Link>{" "}
+                          ({m.status}).
+                        </p>
+                      ))}
+                      {phoneDup.hasOtherAgentMatch && (
+                        <p>
+                          This number is already with another agent. Ask your admin.
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

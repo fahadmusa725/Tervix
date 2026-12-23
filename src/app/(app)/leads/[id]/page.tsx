@@ -100,6 +100,10 @@ export default function LeadDetailPage({
   const [followUpDue, setFollowUpDue] = useState("");
   const [followUpNote, setFollowUpNote] = useState("");
   const [selectedPropertyId, setSelectedPropertyId] = useState("");
+  const [phoneDup, setPhoneDup] = useState<{
+    matches: Array<{ _id: string; name: string; status: string }>;
+    hasOtherAgentMatch: boolean;
+  }>({ matches: [], hasOtherAgentMatch: false });
 
   const loadData = useCallback(async () => {
     const [leadRes, actRes, propRes, teamRes, matchRes] = await Promise.all([
@@ -139,6 +143,39 @@ export default function LeadDetailPage({
       void loadData();
     });
   }, [loadData]);
+
+  useEffect(() => {
+    const phone = lead?.phone || "";
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      queueMicrotask(() =>
+        setPhoneDup({ matches: [], hasOtherAgentMatch: false })
+      );
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(() => {
+      fetch(
+        `/api/leads/check-phone?phone=${encodeURIComponent(phone)}&excludeId=${encodeURIComponent(id)}`
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (active && d) {
+            setPhoneDup({
+              matches: d.matches || [],
+              hasOtherAgentMatch: Boolean(d.hasOtherAgentMatch),
+            });
+          }
+        })
+        .catch(() => {});
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [lead?.phone, id]);
 
   async function handleSaveLead(e: React.FormEvent) {
     e.preventDefault();
@@ -304,6 +341,25 @@ export default function LeadDetailPage({
     </div>
     </div>
 
+      {(phoneDup.matches.length > 0 || phoneDup.hasOtherAgentMatch) && (
+        <div className="space-y-1 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+          {phoneDup.matches.map((m) => (
+            <p key={m._id}>
+              This number is already saved as{" "}
+              <Link href={`/leads/${m._id}`} className="font-medium underline">
+                {m.name}
+              </Link>{" "}
+              ({m.status}).
+            </p>
+          ))}
+          {phoneDup.hasOtherAgentMatch && (
+            <p>
+              This number is already with another agent. Ask your admin.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
           <h2 className="mb-4 font-semibold">Lead Details</h2>
@@ -456,7 +512,7 @@ export default function LeadDetailPage({
                 ))}
               </Select>
               <Button type="button" variant="outline" onClick={() => handleLinkProperty()}>
-                Add to shortlist
+                Shortlist
               </Button>
     </div>
 
@@ -537,7 +593,7 @@ export default function LeadDetailPage({
                           variant="outline"
                           onClick={() => handleLinkProperty(p._id)}
                         >
-                          Add to shortlist
+                          Shortlist
                         </Button>
                       </div>
                     </div>
@@ -633,7 +689,7 @@ export default function LeadDetailPage({
       <ConfirmDialog
         open={confirmDeleteOpen}
         title="Delete Lead"
-        message="This will permanently delete this lead, its activity timeline, and its follow-ups."
+        message="This will permanently delete this lead, its call notes and history, and its reminders."
         loading={deleting}
         onConfirm={handleDeleteLead}
         onCancel={() => setConfirmDeleteOpen(false)}

@@ -58,17 +58,17 @@ export default function FollowUpsPage() {
     setDeleting(false);
     setDeleteId(null);
     if (res.ok) {
-      toast.success("Follow-up deleted.");
+      toast.success("Reminder deleted.");
       loadFollowUps();
     } else {
-      toast.error("Failed to delete follow-up.");
+      toast.error("Failed to delete reminder.");
     }
   }
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Follow-ups</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Reminders</h1>
         <p className="text-sm text-slate-500 dark:text-zinc-400">
           Stay on top of scheduled client calls and site visits
         </p>
@@ -106,7 +106,7 @@ export default function FollowUpsPage() {
     </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading follow-ups...</p>
+        <p className="text-sm text-slate-500">Loading reminders...</p>
       ) : items.length === 0 ? (
         <Card className="p-8 text-center text-sm text-slate-500">
           No reminders here. Open any lead to set a reminder.
@@ -165,8 +165,8 @@ export default function FollowUpsPage() {
       )}
       <ConfirmDialog
         open={Boolean(deleteId)}
-        title="Delete Follow-up"
-        message="Are you sure you want to delete this follow-up?"
+        title="Delete Reminder"
+        message="Are you sure you want to delete this reminder?"
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}

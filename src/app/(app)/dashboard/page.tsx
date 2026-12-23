@@ -68,7 +68,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-sm text-slate-500 dark:text-zinc-400">
-            Overview of your agency pipeline and daily follow-ups
+            Overview of your agency pipeline and daily reminders
           </p>
         </div>
         <Link
@@ -98,7 +98,7 @@ export default function DashboardPage() {
 
         <Card className="p-4">
           <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400">
-            <span className="text-xs font-medium uppercase">Due Today</span>
+            <span className="text-xs font-medium uppercase">Reminders Today</span>
             <CalendarClock className="h-4 w-4 text-amber-600" />
           </div>
           <p className="mt-2 text-2xl font-bold">{data.followUpsDueToday}</p>
@@ -138,7 +138,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card className="p-5">
-          <h2 className="font-semibold">Leads by Came From</h2>
+          <h2 className="font-semibold">Where Leads Came From</h2>
           <div className="mt-4 space-y-3">
             {data.leadsBySource.map((item) => (
               <div key={item.source} className="space-y-1">
@@ -174,7 +174,7 @@ export default function DashboardPage() {
                   <th className="pb-2 font-medium">Agent</th>
                   <th className="pb-2 font-medium">Assigned Leads</th>
                   <th className="pb-2 font-medium">Closed Won</th>
-                  <th className="pb-2 font-medium">Win Rate</th>
+                  <th className="pb-2 font-medium">Deals Won %</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
