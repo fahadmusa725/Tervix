@@ -1,7 +1,8 @@
 import { Types } from "mongoose";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import type { UserRole } from "@/models/User";
+import { connectDB } from "@/lib/db";
+import { User, type UserRole } from "@/models/User";
 
 export interface TenantSession {
   userId: string;
@@ -16,12 +17,37 @@ export async function getTenantSession(): Promise<TenantSession | null> {
   if (!session?.user?.id || !session?.user?.orgId) {
     return null;
   }
+  if (
+    !Types.ObjectId.isValid(session.user.id) ||
+    !Types.ObjectId.isValid(session.user.orgId)
+  ) {
+    return null;
+  }
+
+  await connectDB();
+  const user = await User.findOne({
+    _id: new Types.ObjectId(session.user.id),
+    orgId: new Types.ObjectId(session.user.orgId),
+  })
+    .select("orgId name email role isActive sessionVersion")
+    .lean();
+
+  if (!user || !user.isActive) {
+    return null;
+  }
+
+  const tokenVersion = Number(session.user.sessionVersion ?? 0);
+  const currentVersion = Number(user.sessionVersion ?? 0);
+  if (tokenVersion !== currentVersion) {
+    return null;
+  }
+
   return {
-    userId: session.user.id,
-    orgId: session.user.orgId,
-    role: session.user.role,
-    name: session.user.name,
-    email: session.user.email,
+    userId: user._id.toString(),
+    orgId: user.orgId.toString(),
+    role: user.role,
+    name: user.name,
+    email: user.email,
   };
 }
 

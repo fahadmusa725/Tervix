@@ -9,7 +9,7 @@ async function TeamContent() {
     redirect("/dashboard");
   }
 
-  return <TeamClient />;
+  return <TeamClient currentUserId={session.userId} />;
 }
 
 export default function TeamPage() {

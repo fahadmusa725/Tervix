@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Types } from "mongoose";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
+import { Lead } from "@/models/Lead";
 import { User } from "@/models/User";
 import {
   badRequestResponse,
@@ -19,12 +20,27 @@ export async function GET() {
   if (denied) return denied;
 
   await connectDB();
-  const members = await User.find(tenantFilter(session))
-    .select("name email role isActive createdAt")
-    .sort({ role: 1, createdAt: 1 })
-    .lean();
+  const [members, leadCounts] = await Promise.all([
+    User.find(tenantFilter(session))
+      .select("name email role isActive createdAt")
+      .sort({ role: 1, createdAt: 1 })
+      .lean(),
+    Lead.aggregate([
+      { $match: tenantFilter(session, { assignedTo: { $ne: null } }) },
+      { $group: { _id: "$assignedTo", count: { $sum: 1 } } },
+    ]),
+  ]);
 
-  return NextResponse.json({ members });
+  const countMap = new Map<string, number>(
+    leadCounts.map((row) => [String(row._id), Number(row.count)])
+  );
+
+  const items = members.map((m) => ({
+    ...m,
+    leadCount: countMap.get(m._id.toString()) ?? 0,
+  }));
+
+  return NextResponse.json({ members: items });
 }
 
 export async function POST(req: Request) {

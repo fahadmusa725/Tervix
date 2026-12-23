@@ -94,6 +94,29 @@ export const createAgentSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(100),
 });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters")
+      .max(100),
+    confirmPassword: z.string().min(1, "Please confirm your new password"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const updateTeamMemberSchema = z.object({
+  isActive: z.boolean().optional(),
+  newPassword: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(100)
+    .optional(),
+});
+
 export const updateOrgSchema = z.object({
   name: z.string().min(2).max(100).optional(),
   city: z.string().min(2).max(60).optional(),

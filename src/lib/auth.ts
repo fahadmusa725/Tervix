@@ -23,6 +23,7 @@ declare module "next-auth" {
       email: string;
       orgId: string;
       role: UserRole;
+      sessionVersion: number;
     };
   }
 
@@ -32,6 +33,7 @@ declare module "next-auth" {
     email: string;
     orgId: string;
     role: UserRole;
+    sessionVersion: number;
   }
 }
 
@@ -75,6 +77,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           email: user.email,
           orgId: user.orgId.toString(),
           role: user.role,
+          sessionVersion: user.sessionVersion ?? 0,
         };
       },
     }),
@@ -85,6 +88,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.userId = user.id;
         token.orgId = user.orgId;
         token.role = user.role;
+        token.sessionVersion = user.sessionVersion ?? 0;
       }
       return token;
     },
@@ -93,6 +97,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.id = String(token.userId || "");
         session.user.orgId = String(token.orgId || "");
         session.user.role = (token.role as UserRole) || "agent";
+        session.user.sessionVersion = Number(token.sessionVersion ?? 0);
       }
       return session;
     },

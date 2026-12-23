@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  UserCircle,
   Users,
   KanbanSquare,
   X,
@@ -148,6 +149,7 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
       badge: badgeCount,
     },
     { href: "/properties", label: "Properties", icon: Building2 },
+    { href: "/account", label: "My Account", icon: UserCircle },
     ...(user.role === "admin"
       ? [
           { href: "/team", label: "Team", icon: Users },

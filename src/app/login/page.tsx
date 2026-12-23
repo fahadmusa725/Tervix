@@ -1,12 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Button, Card, Input } from "@/components/ui/primitives";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ThemeToggle } from "@/components/theme-toggle";
+
+function PasswordChangedNotice() {
+  const searchParams = useSearchParams();
+  if (searchParams.get("passwordChanged") !== "1") return null;
+
+  return (
+    <div className="mb-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+      Your password was changed. Please sign in again with your new password.
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -63,6 +74,10 @@ export default function LoginPage() {
             Enter your credentials to access your CRM
           </p>
         </div>
+
+        <Suspense fallback={null}>
+          <PasswordChangedNotice />
+        </Suspense>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
