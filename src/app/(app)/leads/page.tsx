@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Download,
   KanbanSquare,
   MessageCircle,
   Plus,
@@ -60,10 +61,63 @@ const STATUS_BADGE: Record<
   "Closed Lost": "destructive",
 };
 
+function parseCsv(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, "");
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (clean[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n") {
+      row.push(field);
+      if (row.some((c) => c.trim().length > 0)) rows.push(row);
+      row = [];
+      field = "";
+    } else if (ch === "\r") {
+      if (clean[i + 1] === "\n") i++;
+      row.push(field);
+      if (row.some((c) => c.trim().length > 0)) rows.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += ch;
+    }
+  }
+
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    if (row.some((c) => c.trim().length > 0)) rows.push(row);
+  }
+
+  return rows;
+}
+
 export default function LeadsPage() {
   const [view, setView] = useState<"kanban" | "table">("kanban");
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -128,7 +182,11 @@ export default function LeadsPage() {
 
   useEffect(() => {
     fetch("/api/team")
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!r.ok) return null;
+        setIsAdmin(true);
+        return r.json();
+      })
       .then((d) => {
         if (d?.members) setTeam(d.members);
       })
@@ -235,23 +293,20 @@ export default function LeadsPage() {
     const reader = new FileReader();
     reader.onload = () => {
       const text = String(reader.result || "");
-      const lines = text
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
+      const records = parseCsv(text);
 
-      if (lines.length < 2) {
+      if (records.length < 2) {
         setCsvRows([]);
         setCsvErrors([{ row: 1, message: "CSV must have header and at least one row" }]);
         return;
       }
 
-      const headers = lines[0].split(",").map((h) => h.trim());
+      const headers = records[0].map((h) => h.trim());
       const parsedRows: Array<Record<string, string>> = [];
       const errs: Array<{ row: number; message: string }> = [];
 
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(",").map((c) => c.trim());
+      for (let i = 1; i < records.length; i++) {
+        const cols = records[i].map((c) => c.trim());
         const obj: Record<string, string> = {};
         headers.forEach((h, idx) => {
           if (cols[idx] !== undefined) obj[h] = cols[idx];
@@ -324,6 +379,21 @@ export default function LeadsPage() {
               Table
             </Button>
           </div>
+
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              title="Downloads all your leads as a file you can open in Excel"
+              onClick={() => {
+                window.location.href = "/api/leads/export";
+              }}
+            >
+              <Download className="h-4 w-4" />
+              Download Leads (Excel)
+            </Button>
+          )}
 
           <Button variant="outline" size="sm" onClick={() => setShowCsvModal(true)}>
             <Upload className="h-4 w-4" />
