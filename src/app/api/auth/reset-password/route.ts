@@ -79,6 +79,11 @@ export async function POST(req: Request) {
     );
   }
 
+  await PasswordResetToken.updateMany(
+    { userId: updatedUser._id, usedAt: null },
+    { $set: { usedAt: now } }
+  );
+
   return NextResponse.json({
     ok: true,
     message: "Your password has been reset. You can now sign in.",
