@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button, Card, Input, Select, Textarea } from "@/components/ui/primitives";
 import { LEAD_PROPERTY_TYPES } from "@/lib/constants";
-import { formatPKR } from "@/lib/utils";
+import { formatPKR, isValidPublicPhone, PUBLIC_PHONE_ERROR } from "@/lib/utils";
 
 const PK_CITIES = [
   "Karachi",
@@ -40,6 +40,12 @@ export function PublicLeadForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    if (!isValidPublicPhone(phone)) {
+      setError(PUBLIC_PHONE_ERROR);
+      return;
+    }
+
     setSubmitting(true);
 
     const query = src ? `?src=${encodeURIComponent(src)}` : "";

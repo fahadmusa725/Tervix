@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidPublicPhone, PUBLIC_PHONE_ERROR } from "@/lib/utils";
 import {
   LEAD_PROPERTY_TYPES,
   LEAD_SOURCES,
@@ -146,7 +147,11 @@ export const updateOrgSchema = z.object({
 export const publicLeadSchema = z.object({
   slug: z.string().min(1).max(80),
   name: z.string().trim().min(2, "Name is required").max(100),
-  phone: z.string().trim().min(7, "Phone is required").max(25),
+  phone: z
+    .string()
+    .trim()
+    .max(25)
+    .refine(isValidPublicPhone, PUBLIC_PHONE_ERROR),
   city: z.string().trim().min(2, "City is required").max(80),
   area: z.string().trim().min(2, "Area is required").max(120),
   propertyType: z.enum(LEAD_PROPERTY_TYPES),

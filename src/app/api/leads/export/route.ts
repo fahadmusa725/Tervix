@@ -41,6 +41,20 @@ function formatExportPhone(phone: string): string {
   return phone;
 }
 
+function formatPakistanDateTime(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Karachi",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(date)
+    .replace(/\b(am|pm)\b/i, (m) => m.toUpperCase());
+}
+
 function toCsvCell(raw: unknown): string {
   let value = raw == null ? "" : String(raw);
   if (/^[=+\-@\t\r]/.test(value)) {
@@ -80,7 +94,7 @@ export async function GET() {
       lead.status,
       lead.notes || "",
       agent?.name || "",
-      lead.createdAt ? new Date(lead.createdAt).toISOString() : "",
+      lead.createdAt ? formatPakistanDateTime(new Date(lead.createdAt)) : "",
     ];
     lines.push(row.map(toCsvCell).join(","));
   }

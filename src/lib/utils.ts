@@ -44,3 +44,13 @@ export function getPakistanDayBounds(now: Date = new Date()): {
     endOfToday: new Date(Date.UTC(y, m, d, 23, 59, 59, 999) - PKT_OFFSET_MS),
   };
 }
+
+export const PUBLIC_PHONE_ERROR =
+  "Enter a mobile number like 03001234567 or +44 7911 123456";
+
+export function isValidPublicPhone(value: string): boolean {
+  const cleaned = value.trim().replace(/[\s-]/g, "");
+  if (/^03\d{9}$/.test(cleaned)) return true;
+  if (/^\+92/.test(cleaned)) return /^\+923\d{9}$/.test(cleaned);
+  return /^\+\d{10,15}$/.test(cleaned);
+}
