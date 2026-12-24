@@ -3,6 +3,7 @@ import { after, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { escapeHtml, getAppUrl, sendMail } from "@/lib/mail";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { isDemoOrgId } from "@/lib/tenant";
 import { forgotPasswordSchema } from "@/lib/validations/schemas";
 import { PasswordResetToken } from "@/models/PasswordResetToken";
 import { User } from "@/models/User";
@@ -43,10 +44,10 @@ export async function POST(req: Request) {
 
   await connectDB();
   const user = await User.findOne({ email, isActive: true })
-    .select("_id name email")
+    .select("_id orgId name email")
     .lean();
 
-  if (user) {
+  if (user && !(await isDemoOrgId(user.orgId))) {
     const appUrl = getAppUrl();
     if (appUrl) {
       const rawToken = crypto.randomBytes(32).toString("hex");

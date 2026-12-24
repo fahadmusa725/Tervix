@@ -12,6 +12,7 @@ import {
   isValidObjectId,
   leadScopeFilter,
   notFoundResponse,
+  rejectIfDemoOrg,
   requireAdmin,
   tenantFilter,
   unauthorizedResponse,
@@ -162,6 +163,8 @@ export async function DELETE(_req: Request, context: RouteContext) {
   if (!session) return unauthorizedResponse();
   const denied = requireAdmin(session);
   if (denied) return denied;
+  const demoBlocked = await rejectIfDemoOrg(session);
+  if (demoBlocked) return demoBlocked;
 
   const { id } = await context.params;
   if (!isValidObjectId(id)) return badRequestResponse("Invalid lead ID");

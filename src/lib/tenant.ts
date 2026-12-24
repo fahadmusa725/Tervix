@@ -2,7 +2,31 @@ import { Types } from "mongoose";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { Organization } from "@/models/Organization";
 import { User, type UserRole } from "@/models/User";
+
+export const DEMO_DISABLED_MESSAGE = "This is turned off in the demo account.";
+
+export function isDemoOrgSlug(slug: string | undefined | null): boolean {
+  const demoSlug = process.env.DEMO_ORG_SLUG?.trim().toLowerCase();
+  if (!demoSlug || !slug) return false;
+  return slug.trim().toLowerCase() === demoSlug;
+}
+
+export async function isDemoOrgId(orgId: string | Types.ObjectId): Promise<boolean> {
+  const demoSlug = process.env.DEMO_ORG_SLUG?.trim().toLowerCase();
+  if (!demoSlug) return false;
+  await connectDB();
+  const org = await Organization.findById(orgId).select("slug").lean();
+  return Boolean(org && org.slug?.toLowerCase() === demoSlug);
+}
+
+export async function rejectIfDemoOrg(session: TenantSession) {
+  if (await isDemoOrgId(session.orgId)) {
+    return forbiddenResponse(DEMO_DISABLED_MESSAGE);
+  }
+  return null;
+}
 
 export interface TenantSession {
   userId: string;

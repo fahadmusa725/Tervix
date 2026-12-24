@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { escapeHtml, getAppUrl, sendMail } from "@/lib/mail";
+import { isDemoOrgSlug } from "@/lib/tenant";
 import { formatPKR } from "@/lib/utils";
 import { Organization } from "@/models/Organization";
 import { Lead, LEAD_SOURCES, type LeadSource } from "@/models/Lead";
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
     slug: slug.toLowerCase(),
     leadFormEnabled: true,
   })
-    .select("_id name")
+    .select("_id name slug")
     .lean();
 
   if (!org) {
@@ -88,67 +89,69 @@ export async function POST(req: Request) {
     status: "New",
   });
 
-  after(async () => {
-    try {
-      const admins = await User.find({
-        orgId: org._id,
-        role: "admin",
-        isActive: true,
-      })
-        .select("email")
-        .lean();
+  if (!isDemoOrgSlug(org.slug)) {
+    after(async () => {
+      try {
+        const admins = await User.find({
+          orgId: org._id,
+          role: "admin",
+          isActive: true,
+        })
+          .select("email")
+          .lean();
 
-      const recipients = admins.map((a) => a.email).filter(Boolean);
-      if (recipients.length === 0) return;
+        const recipients = admins.map((a) => a.email).filter(Boolean);
+        if (recipients.length === 0) return;
 
-      const appUrl = getAppUrl();
-      const leadUrl = appUrl ? `${appUrl}/leads/${lead._id.toString()}` : "";
-      const budgetText = formatPKR(budget || 0);
+        const appUrl = getAppUrl();
+        const leadUrl = appUrl ? `${appUrl}/leads/${lead._id.toString()}` : "";
+        const budgetText = formatPKR(budget || 0);
 
-      const textLines = [
-        `New inquiry received for ${org.name}`,
-        "",
-        `Name: ${name}`,
-        `Phone: ${phone}`,
-        `City: ${city}`,
-        `Area: ${area}`,
-        `Property Type: ${propertyType}`,
-        `Budget: ${budgetText}`,
-        `Came From: ${source}`,
-      ];
-      if (message) textLines.push(`Message: ${message}`);
-      if (leadUrl) textLines.push("", `View lead: ${leadUrl}`);
+        const textLines = [
+          `New inquiry received for ${org.name}`,
+          "",
+          `Name: ${name}`,
+          `Phone: ${phone}`,
+          `City: ${city}`,
+          `Area: ${area}`,
+          `Property Type: ${propertyType}`,
+          `Budget: ${budgetText}`,
+          `Came From: ${source}`,
+        ];
+        if (message) textLines.push(`Message: ${message}`);
+        if (leadUrl) textLines.push("", `View lead: ${leadUrl}`);
 
-      const htmlParts = [
-        `<p>New inquiry received for <strong>${escapeHtml(org.name)}</strong>:</p>`,
-        `<ul>`,
-        `<li><strong>Name:</strong> ${escapeHtml(name)}</li>`,
-        `<li><strong>Phone:</strong> ${escapeHtml(phone)}</li>`,
-        `<li><strong>City:</strong> ${escapeHtml(city)}</li>`,
-        `<li><strong>Area:</strong> ${escapeHtml(area)}</li>`,
-        `<li><strong>Property Type:</strong> ${escapeHtml(propertyType)}</li>`,
-        `<li><strong>Budget:</strong> ${escapeHtml(budgetText)}</li>`,
-        `<li><strong>Came From:</strong> ${escapeHtml(source)}</li>`,
-        message ? `<li><strong>Message:</strong> ${escapeHtml(message)}</li>` : "",
-        `</ul>`,
-        leadUrl
-          ? `<p><a href="${escapeHtml(leadUrl)}">View Lead in Tervix</a></p>`
-          : "",
-      ];
+        const htmlParts = [
+          `<p>New inquiry received for <strong>${escapeHtml(org.name)}</strong>:</p>`,
+          `<ul>`,
+          `<li><strong>Name:</strong> ${escapeHtml(name)}</li>`,
+          `<li><strong>Phone:</strong> ${escapeHtml(phone)}</li>`,
+          `<li><strong>City:</strong> ${escapeHtml(city)}</li>`,
+          `<li><strong>Area:</strong> ${escapeHtml(area)}</li>`,
+          `<li><strong>Property Type:</strong> ${escapeHtml(propertyType)}</li>`,
+          `<li><strong>Budget:</strong> ${escapeHtml(budgetText)}</li>`,
+          `<li><strong>Came From:</strong> ${escapeHtml(source)}</li>`,
+          message ? `<li><strong>Message:</strong> ${escapeHtml(message)}</li>` : "",
+          `</ul>`,
+          leadUrl
+            ? `<p><a href="${escapeHtml(leadUrl)}">View Lead in Tervix</a></p>`
+            : "",
+        ];
 
-      await sendMail({
-        to: recipients,
-        subject: `New inquiry: ${name} (${city})`,
-        text: textLines.join("\n"),
-        html: htmlParts.join(""),
-      });
-    } catch (err) {
-      console.error(
-        "Inquiry alert email error:",
-        err instanceof Error ? err.message : "unknown error"
-      );
-    }
-  });
+        await sendMail({
+          to: recipients,
+          subject: `New inquiry: ${name} (${city})`,
+          text: textLines.join("\n"),
+          html: htmlParts.join(""),
+        });
+      } catch (err) {
+        console.error(
+          "Inquiry alert email error:",
+          err instanceof Error ? err.message : "unknown error"
+        );
+      }
+    });
+  }
 
   return NextResponse.json({ ok: true }, { status: 201 });
 }

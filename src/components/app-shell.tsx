@@ -23,6 +23,7 @@ import type { UserRole } from "@/models/User";
 
 interface AppShellProps {
   orgName?: string;
+  isDemoOrg?: boolean;
   user: {
     name: string;
     email: string;
@@ -42,12 +43,14 @@ function SidebarNav({
   navItems,
   pathname,
   orgName,
+  isDemoOrg,
   user,
   onNavigate,
 }: {
   navItems: NavItem[];
   pathname: string;
   orgName?: string;
+  isDemoOrg?: boolean;
   user: AppShellProps["user"];
   onNavigate: () => void;
 }) {
@@ -66,6 +69,11 @@ function SidebarNav({
               <span className="block text-xs text-slate-500 dark:text-zinc-400 break-words">
                 {orgName}
               </span>
+            )}
+            {isDemoOrg && (
+              <Badge variant="warning" className="mt-1 px-1.5 py-0 text-[10px]">
+                Demo account
+              </Badge>
             )}
           </div>
         </Link>
@@ -119,7 +127,7 @@ function SidebarNav({
   );
 }
 
-export function AppShell({ orgName, user, children }: AppShellProps) {
+export function AppShell({ orgName, isDemoOrg, user, children }: AppShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [badgeCount, setBadgeCount] = useState(0);
@@ -165,6 +173,7 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
           navItems={navItems}
           pathname={pathname}
           orgName={orgName}
+          isDemoOrg={isDemoOrg}
           user={user}
           onNavigate={() => setMobileOpen(false)}
         />
@@ -188,6 +197,7 @@ export function AppShell({ orgName, user, children }: AppShellProps) {
               navItems={navItems}
               pathname={pathname}
               orgName={orgName}
+              isDemoOrg={isDemoOrg}
               user={user}
               onNavigate={() => setMobileOpen(false)}
             />

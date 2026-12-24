@@ -43,8 +43,14 @@ export function SettingsClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, city, phone, address }),
     });
+    const data = await res.json().catch(() => ({}));
     setSaving(false);
-    setMessage(res.ok ? "Organization settings saved." : "Failed to save settings.");
+    if (res.ok) {
+      setMessage("Organization settings saved.");
+    } else {
+      toast.error(data.error || "Failed to save settings.");
+      setMessage(data.error || "Failed to save settings.");
+    }
   }
 
   async function handleToggleLeadForm() {
@@ -55,12 +61,13 @@ export function SettingsClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ leadFormEnabled: next }),
     });
+    const data = await res.json().catch(() => ({}));
     setToggling(false);
     if (res.ok) {
       setLeadFormEnabled(next);
       toast.success(next ? "Public lead form enabled." : "Public lead form disabled.");
     } else {
-      toast.error("Failed to update lead form setting.");
+      toast.error(data.error || "Failed to update lead form setting.");
     }
   }
 

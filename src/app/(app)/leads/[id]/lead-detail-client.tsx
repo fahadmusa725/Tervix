@@ -214,12 +214,13 @@ export function LeadDetailClient({
   async function handleDeleteLead() {
     setDeleting(true);
     const res = await fetch(`/api/leads/${id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
     setDeleting(false);
     if (res.ok) {
       toast.success("Lead deleted.");
       router.push("/leads");
     } else {
-      toast.error("Failed to delete lead.");
+      toast.error(data.error || "Failed to delete lead.");
       setConfirmDeleteOpen(false);
     }
   }

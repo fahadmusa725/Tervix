@@ -8,6 +8,7 @@ import {
   badRequestResponse,
   getTenantSession,
   notFoundResponse,
+  rejectIfDemoOrg,
   tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
@@ -16,6 +17,8 @@ import { changePasswordSchema } from "@/lib/validations/schemas";
 export async function POST(req: Request) {
   const session = await getTenantSession();
   if (!session) return unauthorizedResponse();
+  const demoBlocked = await rejectIfDemoOrg(session);
+  if (demoBlocked) return demoBlocked;
 
   const ip = getClientIp(req);
   const rl = await checkRateLimit(

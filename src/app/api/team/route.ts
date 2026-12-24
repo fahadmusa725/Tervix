@@ -7,6 +7,7 @@ import { User } from "@/models/User";
 import {
   badRequestResponse,
   getTenantSession,
+  rejectIfDemoOrg,
   requireAdmin,
   tenantFilter,
   unauthorizedResponse,
@@ -48,6 +49,8 @@ export async function POST(req: Request) {
   if (!session) return unauthorizedResponse();
   const denied = requireAdmin(session);
   if (denied) return denied;
+  const demoBlocked = await rejectIfDemoOrg(session);
+  if (demoBlocked) return demoBlocked;
 
   let body: unknown;
   try {

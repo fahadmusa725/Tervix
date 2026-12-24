@@ -177,13 +177,14 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
     if (!deleteId) return;
     setDeleting(true);
     const res = await fetch(`/api/properties/${deleteId}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
     setDeleting(false);
     setDeleteId(null);
     if (res.ok) {
       toast.success("Property deleted.");
       loadProperties();
     } else {
-      toast.error("Failed to delete property.");
+      toast.error(data.error || "Failed to delete property.");
     }
   }
 

@@ -102,6 +102,7 @@ The screenshots show seeded demo data from the seed script.
    - `EMAIL_USER`: SMTP username / sender address
    - `EMAIL_PASS`: SMTP password or app password
    - `EMAIL_FROM_NAME`: Display name for outgoing emails
+   - `DEMO_ORG_SLUG` (optional): Slug of the public demo agency to lock down destructive actions and outgoing emails
    - `SEED_ALLOW` (optional): Set to `true` to allow running the seed script
 
 4. **Seed demo data** (refuses to run in `production` or without `SEED_ALLOW=true`):
@@ -124,4 +125,4 @@ The screenshots show seeded demo data from the seed script.
 
 ## Deployment
 
-Deploy on Vercel with MongoDB Atlas. Set `MONGODB_URI`, `AUTH_SECRET`, `APP_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, and `EMAIL_FROM_NAME` in your Vercel project environment variables. Do not set `SEED_ALLOW` in production; the seed script refuses to run when `NODE_ENV=production`.
+Deploy on Vercel with MongoDB Atlas. Set `MONGODB_URI`, `AUTH_SECRET`, `APP_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, and `EMAIL_FROM_NAME` in your Vercel project environment variables. Optionally set `DEMO_ORG_SLUG=pak-estates-demo` to protect the public demo agency. Do not set `SEED_ALLOW` in production; the seed script refuses to run when `NODE_ENV=production`.

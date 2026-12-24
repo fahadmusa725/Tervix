@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { Organization } from "@/models/Organization";
-import { getTenantSession } from "@/lib/tenant";
+import { getTenantSession, isDemoOrgSlug } from "@/lib/tenant";
 import { AppShell } from "@/components/app-shell";
 
 async function AuthenticatedShell({
@@ -18,12 +18,13 @@ async function AuthenticatedShell({
 
   await connectDB();
   const org = await Organization.findById(new Types.ObjectId(session.orgId))
-    .select("name")
+    .select("name slug")
     .lean();
 
   return (
     <AppShell
       orgName={org?.name || ""}
+      isDemoOrg={isDemoOrgSlug(org?.slug)}
       user={{
         name: session.name,
         email: session.email,
