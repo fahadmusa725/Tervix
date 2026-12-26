@@ -1,1 +1,1 @@
-Tervix CRM dashboard showing leads, reminders, and agency performance
+Tervix landing page showing the headline, feature overview, and sign-in actions for Pakistani real estate agencies
