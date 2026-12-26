@@ -14,9 +14,24 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteTitle = "Tervix - Real Estate CRM";
+const siteDescription = "Multi-tenant SaaS CRM for real estate agencies in Pakistan";
+const metadataBaseUrl = process.env.APP_URL?.trim() || "https://tervix-crm.vercel.app";
+
 export const metadata: Metadata = {
-  title: "Tervix - Real Estate CRM",
-  description: "Multi-tenant SaaS CRM for real estate agencies in Pakistan",
+  metadataBase: new URL(metadataBaseUrl),
+  title: siteTitle,
+  description: siteDescription,
+  openGraph: {
+    title: siteTitle,
+    description: siteDescription,
+    siteName: "Tervix",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

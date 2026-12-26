@@ -78,12 +78,12 @@ export default function HomePage() {
             Built for Pakistani Real Estate Agencies
           </span>
           <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-            Manage Leads, Properties, and Deals in One Place
+            Manage Leads, Properties and Deals in One Place
           </h1>
           <p className="mt-4 text-base text-slate-600 dark:text-zinc-400 sm:text-lg">
             Tervix is a multi-tenant CRM tailored for real estate teams in Lahore,
-            Karachi, Islamabad, and Rawalpindi. Track PKR budgets, marla/kanal
-            inventory, WhatsApp reminders, and agent performance.
+            Karachi, Islamabad and Rawalpindi. Track PKR budgets, marla/kanal
+            inventory, WhatsApp reminders and agent performance.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Suspense
@@ -119,7 +119,7 @@ export default function HomePage() {
             <Building2 className="h-6 w-6 text-emerald-600" />
             <h3 className="mt-3 font-semibold">PKR & Marla Inventory</h3>
             <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-              Manage houses, plots, flats, and commercial units in marla, kanal,
+              Manage houses, plots, flats and commercial units in marla, kanal
               or sq ft.
             </p>
           </Card>
