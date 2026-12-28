@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
+import { Button, Card, Input } from "@/components/ui/primitives";
+import { PasswordInput } from "@/components/ui/password-input";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+export default function PlatformLoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const res = await signIn("platform-credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (res?.error) {
+        setError(
+          res.code === "rate_limit"
+            ? "Too many login attempts. Please try again in a minute."
+            : "Invalid email or password"
+        );
+        setLoading(false);
+        return;
+      }
+
+      router.push("/platform");
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Please try again.");
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-zinc-950">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+      <Card className="w-full max-w-md p-6">
+        <div className="mb-6 text-center">
+          <div className="inline-flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-emerald-600 text-white font-bold">
+              T
+            </div>
+            <span className="text-xl font-bold">Tervix Platform</span>
+          </div>
+          <h1 className="mt-4 text-xl font-semibold">Platform Owner Sign in</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+            Manage registered agencies
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">Email</label>
+            <Input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="owner@example.com"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium">Password</label>
+            <PasswordInput
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+            />
+          </div>
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Signing in..." : "Sign in"}
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}

@@ -49,6 +49,7 @@ export async function POST(req: Request) {
   const org = await Organization.findOne({
     slug: slug.toLowerCase(),
     leadFormEnabled: true,
+    isActive: { $ne: false },
   })
     .select("_id name slug")
     .lean();

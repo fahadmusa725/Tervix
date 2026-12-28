@@ -8,6 +8,7 @@ export interface IOrganization extends Document {
   address?: string;
   currency: string;
   leadFormEnabled: boolean;
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,6 +22,7 @@ const OrganizationSchema = new Schema<IOrganization>(
     address: { type: String, trim: true },
     currency: { type: String, default: "PKR" },
     leadFormEnabled: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

@@ -10,7 +10,9 @@ import { FollowUp } from "../src/models/FollowUp";
 import { Property } from "../src/models/Property";
 import {
   leadScopeFilter,
+  requirePlatformAdmin,
   tenantFilter,
+  type PlatformSession,
   type TenantSession,
 } from "../src/lib/tenant";
 
@@ -221,5 +223,26 @@ describe("Tenant isolation plugin", () => {
     const list = await Lead.find(leadScopeFilter(agentSession)).lean();
     assert.equal(list.length, 1);
     assert.equal(list[0]._id.toString(), leadA1.toString());
+  });
+
+  it("denies agency sessions from platform APIs with 404", () => {
+    const denied = requirePlatformAdmin(null);
+    assert.equal(denied?.status, 404);
+
+    const platformSession: PlatformSession = {
+      adminId: new Types.ObjectId().toString(),
+      name: "Owner",
+      email: "owner@example.com",
+    };
+    assert.equal(requirePlatformAdmin(platformSession), null);
+  });
+
+  it("marks deactivated agency inactive while keeping missing isActive active", async () => {
+    const activeOrg = await Organization.findById(orgA).select("isActive").lean();
+    assert.notEqual(activeOrg?.isActive, false);
+
+    await Organization.updateOne({ _id: orgA }, { $set: { isActive: false } });
+    const deactivated = await Organization.findById(orgA).select("isActive").lean();
+    assert.equal(deactivated?.isActive, false);
   });
 });

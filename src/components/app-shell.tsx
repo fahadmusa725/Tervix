@@ -127,7 +127,12 @@ function SidebarNav({
   );
 }
 
-export function AppShell({ orgName, isDemoOrg, user, children }: AppShellProps) {
+export function AppShell({
+  orgName,
+  isDemoOrg,
+  user,
+  children,
+}: AppShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [badgeCount, setBadgeCount] = useState(0);

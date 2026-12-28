@@ -42,7 +42,9 @@ export default function LoginPage() {
         setError(
           res.code === "rate_limit"
             ? "Too many login attempts. Please try again in a minute."
-            : "Invalid email or password"
+            : res.code === "agency_deactivated"
+              ? "This agency account is turned off. Contact support."
+              : "Invalid email or password"
         );
         setLoading(false);
         return;

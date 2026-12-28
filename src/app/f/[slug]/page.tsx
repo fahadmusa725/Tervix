@@ -21,6 +21,7 @@ async function PublicFormContent({
   const org = await Organization.findOne({
     slug: slug.toLowerCase(),
     leadFormEnabled: true,
+    isActive: { $ne: false },
   })
     .select("name slug")
     .lean();
