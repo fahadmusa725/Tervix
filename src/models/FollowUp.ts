@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model, type Types } from "mongoose";
+import { tenantIsolationPlugin } from "@/lib/mongoose-tenant-guard";
 
 export interface IFollowUp extends Document {
   orgId: Types.ObjectId;
@@ -39,6 +40,7 @@ const FollowUpSchema = new Schema<IFollowUp>(
 );
 
 FollowUpSchema.index({ orgId: 1, dueAt: 1, completedAt: 1 });
+FollowUpSchema.plugin(tenantIsolationPlugin);
 
 export const FollowUp: Model<IFollowUp> =
   mongoose.models.FollowUp ||

@@ -37,8 +37,12 @@ export async function GET(_req: Request, context: RouteContext) {
   const lead = await Lead.findOne(
     leadScopeFilter(session, { _id: new Types.ObjectId(id) })
   )
-    .populate("assignedTo", "name email")
-    .populate("linkedPropertyIds", "title type city area sizeValue sizeUnit price status")
+    .populate({ path: "assignedTo", select: "name email", match: tenantFilter(session) })
+    .populate({
+      path: "linkedPropertyIds",
+      select: "title type city area sizeValue sizeUnit price status",
+      match: tenantFilter(session),
+    })
     .lean();
 
   if (!lead) return notFoundResponse("Lead not found");
@@ -131,8 +135,12 @@ export async function PATCH(req: Request, context: RouteContext) {
     { $set: updateData },
     { new: true }
   )
-    .populate("assignedTo", "name email")
-    .populate("linkedPropertyIds", "title type city area sizeValue sizeUnit price status");
+    .populate({ path: "assignedTo", select: "name email", match: tenantFilter(session) })
+    .populate({
+      path: "linkedPropertyIds",
+      select: "title type city area sizeValue sizeUnit price status",
+      match: tenantFilter(session),
+    });
 
   if (updated && session.role === "admin" && parsed.data.assignedTo !== undefined) {
     const nextFollowUpAssignee =

@@ -74,7 +74,7 @@ export async function GET() {
 
   await connectDB();
   const leads = await Lead.find(tenantFilter(session))
-    .populate("assignedTo", "name")
+    .populate({ path: "assignedTo", select: "name", match: tenantFilter(session) })
     .sort({ createdAt: -1 })
     .lean();
 

@@ -42,7 +42,9 @@ export async function POST(req: Request) {
   const { orgName, city, name, email, password } = parsed.data;
   await connectDB();
 
-  const existingUser = await User.findOne({ email: email.toLowerCase() });
+  const existingUser = await User.findOne({ email: email.toLowerCase() }).setOptions({
+    allowCrossTenant: true,
+  });
   if (existingUser) {
     return NextResponse.json(
       { error: "An account with this email already exists" },

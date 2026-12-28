@@ -61,7 +61,7 @@ export async function GET(req: Request) {
 
   const [items, total] = await Promise.all([
     Lead.find(filter)
-      .populate("assignedTo", "name email")
+      .populate({ path: "assignedTo", select: "name email", match: tenantFilter(session) })
       .sort({ updatedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

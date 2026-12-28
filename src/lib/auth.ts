@@ -64,7 +64,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const user = await User.findOne({
           email,
           isActive: true,
-        }).select("+passwordHash");
+        })
+          .setOptions({ allowCrossTenant: true })
+          .select("+passwordHash");
 
         if (!user) return null;
 

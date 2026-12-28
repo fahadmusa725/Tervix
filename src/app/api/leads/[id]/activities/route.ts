@@ -32,7 +32,7 @@ export async function GET(_req: Request, context: RouteContext) {
   const activities = await LeadActivity.find(
     tenantFilter(session, { leadId: lead._id })
   )
-    .populate("userId", "name role")
+    .populate({ path: "userId", select: "name role", match: tenantFilter(session) })
     .sort({ createdAt: -1 })
     .lean();
 
@@ -74,8 +74,10 @@ export async function POST(req: Request, context: RouteContext) {
     content: parsed.data.content,
   });
 
-  const populated = await LeadActivity.findById(activity._id)
-    .populate("userId", "name role")
+  const populated = await LeadActivity.findOne(
+    tenantFilter(session, { _id: activity._id })
+  )
+    .populate({ path: "userId", select: "name role", match: tenantFilter(session) })
     .lean();
 
   return NextResponse.json({ activity: populated }, { status: 201 });

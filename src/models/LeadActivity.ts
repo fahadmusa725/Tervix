@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model, type Types } from "mongoose";
+import { tenantIsolationPlugin } from "@/lib/mongoose-tenant-guard";
 
 export type ActivityType = "note" | "call" | "status_change";
 
@@ -44,6 +45,7 @@ const LeadActivitySchema = new Schema<ILeadActivity>(
 );
 
 LeadActivitySchema.index({ orgId: 1, leadId: 1, createdAt: -1 });
+LeadActivitySchema.plugin(tenantIsolationPlugin);
 
 export const LeadActivity: Model<ILeadActivity> =
   mongoose.models.LeadActivity ||

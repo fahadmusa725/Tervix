@@ -44,6 +44,7 @@ export async function POST(req: Request) {
 
   await connectDB();
   const user = await User.findOne({ email, isActive: true })
+    .setOptions({ allowCrossTenant: true })
     .select("_id orgId name email")
     .lean();
 

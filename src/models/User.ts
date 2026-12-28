@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model, type Types } from "mongoose";
+import { tenantIsolationPlugin } from "@/lib/mongoose-tenant-guard";
 
 export type UserRole = "admin" | "agent";
 
@@ -31,6 +32,8 @@ const UserSchema = new Schema<IUser>(
   },
   { timestamps: true }
 );
+
+UserSchema.plugin(tenantIsolationPlugin);
 
 export const User: Model<IUser> =
   mongoose.models.User || mongoose.model<IUser>("User", UserSchema);

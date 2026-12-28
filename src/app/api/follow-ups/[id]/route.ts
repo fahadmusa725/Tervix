@@ -8,6 +8,7 @@ import {
   isValidObjectId,
   leadScopeFilter,
   notFoundResponse,
+  tenantFilter,
   unauthorizedResponse,
 } from "@/lib/tenant";
 import { updateFollowUpSchema } from "@/lib/validations/schemas";
@@ -56,8 +57,8 @@ export async function PATCH(req: Request, context: RouteContext) {
     { $set: updateData },
     { new: true }
   )
-    .populate("leadId", "name phone status")
-    .populate("assignedTo", "name")
+    .populate({ path: "leadId", select: "name phone status", match: tenantFilter(session) })
+    .populate({ path: "assignedTo", select: "name", match: tenantFilter(session) })
     .lean();
 
   if (!updated) return notFoundResponse("Follow-up not found");

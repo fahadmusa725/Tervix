@@ -67,7 +67,7 @@ export async function POST(req: Request) {
       $set: { passwordHash },
       $inc: { sessionVersion: 1 },
     },
-    { returnDocument: "after" }
+    { returnDocument: "after", allowCrossTenant: true }
   )
     .select("_id")
     .lean();

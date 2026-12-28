@@ -47,8 +47,8 @@ export async function GET(req: Request) {
 
   const [items, todayCount, overdueCount] = await Promise.all([
     FollowUp.find(filter)
-      .populate("leadId", "name phone status")
-      .populate("assignedTo", "name")
+      .populate({ path: "leadId", select: "name phone status", match: tenantFilter(session) })
+      .populate({ path: "assignedTo", select: "name", match: tenantFilter(session) })
       .sort({ dueAt: 1 })
       .lean(),
     FollowUp.countDocuments({
@@ -133,9 +133,11 @@ export async function POST(req: Request) {
     note: parsed.data.note,
   });
 
-  const populated = await FollowUp.findById(followUp._id)
-    .populate("leadId", "name phone status")
-    .populate("assignedTo", "name")
+  const populated = await FollowUp.findOne(
+    tenantFilter(session, { _id: followUp._id })
+  )
+    .populate({ path: "leadId", select: "name phone status", match: tenantFilter(session) })
+    .populate({ path: "assignedTo", select: "name", match: tenantFilter(session) })
     .lean();
 
   return NextResponse.json({ followUp: populated }, { status: 201 });

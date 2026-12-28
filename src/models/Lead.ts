@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model, type Types } from "mongoose";
+import { tenantIsolationPlugin } from "@/lib/mongoose-tenant-guard";
 
 export const LEAD_SOURCES = [
   "Facebook",
@@ -80,6 +81,7 @@ const LeadSchema = new Schema<ILead>(
 
 LeadSchema.index({ orgId: 1, status: 1 });
 LeadSchema.index({ orgId: 1, assignedTo: 1 });
+LeadSchema.plugin(tenantIsolationPlugin);
 
 export const Lead: Model<ILead> =
   mongoose.models.Lead || mongoose.model<ILead>("Lead", LeadSchema);

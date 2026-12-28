@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model, type Types } from "mongoose";
+import { tenantIsolationPlugin } from "@/lib/mongoose-tenant-guard";
 
 export const PROPERTY_TYPES = ["house", "plot", "flat", "commercial"] as const;
 export const PROPERTY_SIZE_UNITS = ["marla", "kanal", "sq ft"] as const;
@@ -45,6 +46,7 @@ const PropertySchema = new Schema<IProperty>(
 );
 
 PropertySchema.index({ orgId: 1, status: 1 });
+PropertySchema.plugin(tenantIsolationPlugin);
 
 export const Property: Model<IProperty> =
   mongoose.models.Property ||
