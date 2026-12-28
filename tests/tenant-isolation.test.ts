@@ -1,0 +1,225 @@
+import { after, before, beforeEach, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import mongoose, { Types } from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { Organization } from "../src/models/Organization";
+import { User } from "../src/models/User";
+import { Lead } from "../src/models/Lead";
+import { LeadActivity } from "../src/models/LeadActivity";
+import { FollowUp } from "../src/models/FollowUp";
+import { Property } from "../src/models/Property";
+import {
+  leadScopeFilter,
+  tenantFilter,
+  type TenantSession,
+} from "../src/lib/tenant";
+
+let mongod: MongoMemoryServer;
+
+let orgA: Types.ObjectId;
+let orgB: Types.ObjectId;
+let agentA1: Types.ObjectId;
+let agentA2: Types.ObjectId;
+let leadA1: Types.ObjectId;
+let leadA2: Types.ObjectId;
+let leadB1: Types.ObjectId;
+
+function makeSession(
+  userId: Types.ObjectId,
+  orgId: Types.ObjectId,
+  role: "admin" | "agent"
+): TenantSession {
+  return {
+    userId: userId.toString(),
+    orgId: orgId.toString(),
+    role,
+    name: "Test User",
+    email: "test@example.com",
+  };
+}
+
+before(async () => {
+  mongod = await MongoMemoryServer.create();
+  await mongoose.connect(mongod.getUri());
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  await mongod?.stop();
+});
+
+beforeEach(async () => {
+  await mongoose.connection.dropDatabase();
+
+  const [createdOrgA, createdOrgB] = await Organization.create([
+    { name: "Org A", slug: "org-a", city: "Lahore" },
+    { name: "Org B", slug: "org-b", city: "Karachi" },
+  ]);
+  orgA = createdOrgA._id as Types.ObjectId;
+  orgB = createdOrgB._id as Types.ObjectId;
+
+  const [uA1, uA2, uB1] = await User.create([
+    {
+      orgId: orgA,
+      name: "Agent A1",
+      email: "a1@test.pk",
+      passwordHash: "hash",
+      role: "agent",
+    },
+    {
+      orgId: orgA,
+      name: "Agent A2",
+      email: "a2@test.pk",
+      passwordHash: "hash",
+      role: "agent",
+    },
+    {
+      orgId: orgB,
+      name: "Admin B1",
+      email: "b1@test.pk",
+      passwordHash: "hash",
+      role: "admin",
+    },
+  ]);
+  agentA1 = uA1._id as Types.ObjectId;
+  agentA2 = uA2._id as Types.ObjectId;
+
+  const [lA1, lA2, lB1] = await Lead.create([
+    {
+      orgId: orgA,
+      assignedTo: agentA1,
+      name: "Lead A1",
+      phone: "03001111111",
+    },
+    {
+      orgId: orgA,
+      assignedTo: agentA2,
+      name: "Lead A2",
+      phone: "03002222222",
+    },
+    {
+      orgId: orgB,
+      assignedTo: uB1._id,
+      name: "Lead B1",
+      phone: "03003333333",
+    },
+  ]);
+  leadA1 = lA1._id as Types.ObjectId;
+  leadA2 = lA2._id as Types.ObjectId;
+  leadB1 = lB1._id as Types.ObjectId;
+});
+
+describe("Tenant isolation plugin", () => {
+  it("throws when orgId is missing, null, undefined, or an operator", async () => {
+    await assert.rejects(() => Lead.find({}), /requires a concrete orgId/);
+    await assert.rejects(() => Lead.findOne({ phone: "03001111111" }), /requires a concrete orgId/);
+    await assert.rejects(() => Lead.findById(leadA1), /requires a concrete orgId/);
+    await assert.rejects(
+      () => Lead.find({ orgId: undefined }),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.find({ orgId: null }),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.find({ orgId: { $ne: orgA } }),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.find({ orgId: { $in: [orgA, orgB] } }),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.updateOne({ _id: leadA1 }, { $set: { name: "X" } }),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.deleteMany({}),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.countDocuments({}),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.exists({ _id: leadA1 }),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.distinct("status"),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => Lead.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+      /leading \$match stage/
+    );
+    await assert.rejects(
+      () => Lead.aggregate([{ $match: { status: "New" } }]),
+      /leading \$match stage/
+    );
+    await assert.rejects(
+      () => Property.find({}),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => FollowUp.find({}),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => LeadActivity.find({}),
+      /requires a concrete orgId/
+    );
+    await assert.rejects(
+      () => User.find({ email: "a1@test.pk" }),
+      /requires a concrete orgId/
+    );
+  });
+
+  it("allows explicit opt-out with allowCrossTenant", async () => {
+    const user = await User.findOne({ email: "a1@test.pk" })
+      .setOptions({ allowCrossTenant: true })
+      .lean();
+    assert.equal(user?.email, "a1@test.pk");
+  });
+
+  it("prevents one agency from reading or updating another agency's lead", async () => {
+    const orgASession = makeSession(agentA1, orgA, "admin");
+
+    const readCross = await Lead.findOne(
+      tenantFilter(orgASession, { _id: leadB1 })
+    ).lean();
+    assert.equal(readCross, null);
+
+    const updatedCross = await Lead.findOneAndUpdate(
+      tenantFilter(orgASession, { _id: leadB1 }),
+      { $set: { name: "Hacked" } },
+      { returnDocument: "after" }
+    ).lean();
+    assert.equal(updatedCross, null);
+
+    const verifyOrgB = await Lead.findOne({
+      orgId: orgB,
+      _id: leadB1,
+    }).lean();
+    assert.equal(verifyOrgB?.name, "Lead B1");
+  });
+
+  it("prevents an agent from reading another agent's lead in the same org", async () => {
+    const agentSession = makeSession(agentA1, orgA, "agent");
+
+    const own = await Lead.findOne(
+      leadScopeFilter(agentSession, { _id: leadA1 })
+    ).lean();
+    assert.equal(own?.name, "Lead A1");
+
+    const other = await Lead.findOne(
+      leadScopeFilter(agentSession, { _id: leadA2 })
+    ).lean();
+    assert.equal(other, null);
+
+    const list = await Lead.find(leadScopeFilter(agentSession)).lean();
+    assert.equal(list.length, 1);
+    assert.equal(list[0]._id.toString(), leadA1.toString());
+  });
+});
