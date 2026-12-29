@@ -9,6 +9,8 @@ export interface IOrganization extends Document {
   currency: string;
   leadFormEnabled: boolean;
   isActive: boolean;
+  monthlyFee: number;
+  paidUntil?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +25,8 @@ const OrganizationSchema = new Schema<IOrganization>(
     currency: { type: String, default: "PKR" },
     leadFormEnabled: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    monthlyFee: { type: Number, default: 0, min: 0 },
+    paidUntil: { type: Date, default: null },
   },
   { timestamps: true }
 );

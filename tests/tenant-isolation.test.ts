@@ -225,7 +225,7 @@ describe("Tenant isolation plugin", () => {
     assert.equal(list[0]._id.toString(), leadA1.toString());
   });
 
-  it("denies agency sessions from platform APIs with 404", () => {
+  it("denies agency sessions from platform and billing APIs with 404", () => {
     const denied = requirePlatformAdmin(null);
     assert.equal(denied?.status, 404);
 
