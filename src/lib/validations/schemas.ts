@@ -162,3 +162,17 @@ export const publicLeadSchema = z.object({
   message: z.string().trim().max(1000).optional().default(""),
   website: z.string().max(200).optional().default(""),
 });
+
+export const demoRequestSchema = z.object({
+  name: z.string().trim().min(2, "Name is required").max(100),
+  agencyName: z.string().trim().min(2, "Agency name is required").max(120),
+  email: z.string().trim().email("Enter a valid email address").max(120),
+  phone: z
+    .string()
+    .trim()
+    .max(25)
+    .refine(isValidPublicPhone, PUBLIC_PHONE_ERROR),
+  city: z.string().trim().max(80).optional().default(""),
+  message: z.string().trim().max(1000).optional().default(""),
+  website: z.string().max(200).optional().default(""),
+});

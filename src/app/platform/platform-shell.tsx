@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { Building2, LogOut } from "lucide-react";
+import { Building2, Inbox, LogOut } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/primitives";
 
@@ -15,6 +17,10 @@ export function PlatformShell({
   adminEmail: string;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const isAgencies = pathname === "/platform";
+  const isDemoRequests = pathname.startsWith("/platform/demo-requests");
+
   return (
     <div className="flex min-h-screen bg-slate-50 dark:bg-zinc-950">
       <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 md:flex md:flex-col md:justify-between p-4">
@@ -29,10 +35,27 @@ export function PlatformShell({
           <nav className="space-y-1">
             <Link
               href="/platform"
-              className="flex items-center gap-2.5 rounded-md bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+              className={cn(
+                "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                isAgencies
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              )}
             >
               <Building2 className="h-4 w-4" />
               All Agencies
+            </Link>
+            <Link
+              href="/platform/demo-requests"
+              className={cn(
+                "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                isDemoRequests
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              )}
+            >
+              <Inbox className="h-4 w-4" />
+              Demo Requests
             </Link>
           </nav>
         </div>

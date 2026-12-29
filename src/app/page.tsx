@@ -36,11 +36,18 @@ async function HeroCtaActions() {
         </Button>
       </Link>
       {!session && (
-        <Link href="/login">
-          <Button size="lg" variant="outline">
-            Sign in to Demo
-          </Button>
-        </Link>
+        <>
+          <Link href="/request-demo">
+            <Button size="lg" variant="outline">
+              Request a Demo
+            </Button>
+          </Link>
+          <Link href="/login">
+            <Button size="lg" variant="outline">
+              Sign in to Demo
+            </Button>
+          </Link>
+        </>
       )}
     </>
   );
