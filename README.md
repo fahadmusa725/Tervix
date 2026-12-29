@@ -15,7 +15,7 @@ Multi-tenant CRM for real estate agencies in Pakistan.
 
 ## Demo Logins
 
-Public demo with sample Pakistani real estate data. Risky actions (password change, admin password reset, blocking or allowing login, deleting leads or properties, changing agency settings, and adding agents) and outgoing emails are turned off in the demo account.
+Public demo with sample Pakistani real estate data. Risky actions (password change, admin password reset, blocking or allowing login, deleting leads or properties, uploading or removing property photos, changing agency settings, and adding agents) and outgoing emails are turned off in the demo account.
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
@@ -36,16 +36,17 @@ Tervix is built for real estate agencies in Pakistan. Most agencies track buyer 
 - **Duplicate Phone Warning**: Checks the last 10 digits across spaces, dashes, and `+92` prefixes. Admins see a warning with links; agents are blocked from saving or importing a number that already belongs to another agent or an unassigned lead.
 - **Reminders**: Schedule date and time reminders in Pakistan time (Asia/Karachi) with `Today`, `Overdue`, `Upcoming`, and `Completed` views and a live notification badge.
 - **Call Notes and History**: Log calls, notes, and automatic status changes per lead.
-- **Properties Inventory**: Track houses, plots, flats, and commercial units in PKR with marla, kanal, or sq ft sizes and `Available`, `Reserved`, or `Sold` status. Admins can add, edit, and delete listings.
+- **Properties Inventory**: Track houses, plots, flats, and commercial units in PKR with marla, kanal, or sq ft sizes and `Available`, `Reserved`, or `Sold` status. Admins can add, edit, and delete listings, and upload up to 5 photos per property (JPG, PNG, or WebP, max 5 MB each) directly to Cloudinary via server-signed uploads. Removed photos and photos belonging to deleted properties or agencies are cleaned up from Cloudinary.
 - **Account Controls**: Every user has a My Account page to change their own password (keeps the current session active and signs out other devices). Admins can reset an agent's password or block/allow their login from the Team page; blocking signs the user out immediately via `sessionVersion` and shows how many leads remain assigned.
 - **Password Reset**: Forgot password and reset password pages using single-use, 30-minute SHA-256 hashed tokens and rate limiting.
-- **Email Alerts**: When a buyer submits the public Customer Inquiry Form, active admins of that agency receive an email alert with escaped HTML content (skipped for the demo account).
+- **Request a Demo**: Public signup is closed. Agencies can submit a request at `/request-demo` (protected by phone validation, honeypot, and MongoDB rate limiting). Requests are saved as platform data, emailed to all `PlatformAdmin` accounts, and managed in the super admin Demo Requests inbox (`/platform/demo-requests`) with `New`/`Contacted` status and delete controls.
 - **Excel Download and CSV Import**: Admins can download all leads as a UTF-8 BOM CSV file formatted for Excel (formula-safe, readable Pakistan timestamps, hyphenated 11-digit phones). Users can also import leads from CSV with column validation and error preview.
 - **WhatsApp Click-to-Chat**: Direct `wa.me` links on leads and suggested properties.
 - **Dashboard**: Total leads, new this week, reminders today, Deals Won percentage, status breakdown, Where Leads Came From, and admin-only agent performance.
 - **Light and Dark Theme**: Persistent theme toggle with responsive mobile and desktop layouts.
-- **Super Admin Panel (`/platform`)**: Separate platform owner login (`/platform/login`) with isolated `PlatformAdmin` sessions. Lists all agencies with user, lead, and property counts, supports activating/deactivating agencies, setting monthly PKR fees, recording manual payments (`Cash`, `Bank transfer`, `Easypaisa`, `JazzCash`), and permanently deleting deactivated non-demo agencies in a MongoDB transaction while keeping payment records for accounting.
-- **Tenant Isolation Guard and Tests**: A Mongoose plugin on `Lead`, `LeadActivity`, `FollowUp`, `Property`, and `User` rejects queries and aggregations that do not include a concrete `orgId` filter unless explicitly opted out with `allowCrossTenant: true`. Automated `node:test` tests cover the guard, cross-agency isolation, agent scoping, platform API protection, and transactional agency deletion using `mongodb-memory-server`.
+- **Email Alerts**: When a buyer submits the public Customer Inquiry Form, active admins of that agency receive an email alert with escaped HTML content (skipped for the demo account).
+- **Super Admin Panel (`/platform`)**: Separate platform owner login (`/platform/login`) with isolated `PlatformAdmin` sessions. Lists all agencies with user, lead, and property counts, supports creating new agencies (emails a 24-hour set-password link to the new admin; no password is set by the platform owner), activating/deactivating agencies, setting monthly PKR fees, recording manual payments (`Cash`, `Bank transfer`, `Easypaisa`, `JazzCash`), viewing Demo Requests (`/platform/demo-requests`), and permanently deleting deactivated non-demo agencies in a MongoDB transaction while keeping payment records for accounting and cleaning up Cloudinary photos.
+- **Tenant Isolation Guard and Tests**: A Mongoose plugin on `Lead`, `LeadActivity`, `FollowUp`, `Property`, and `User` rejects queries and aggregations that do not include a concrete `orgId` filter unless explicitly opted out with `allowCrossTenant: true`. Automated `node:test` tests cover the guard, cross-agency isolation, agent scoping, platform API protection, closed public registration, Cloudinary photo ownership checks, and transactional agency deletion using `mongodb-memory-server`.
 
 ## Screenshots
 
