@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
+import { isValidAgencyPhotoUrl } from "@/lib/cloudinary";
 import { Property } from "@/models/Property";
 import {
   badRequestResponse,
   getTenantSession,
+  rejectIfDemoOrg,
   requireAdmin,
   tenantFilter,
   unauthorizedResponse,
@@ -52,6 +54,15 @@ export async function POST(req: Request) {
       parsed.error.issues[0]?.message || "Validation failed",
       parsed.error.issues
     );
+  }
+
+  if (parsed.data.images.length > 0) {
+    const demoBlocked = await rejectIfDemoOrg(session);
+    if (demoBlocked) return demoBlocked;
+  }
+
+  if (parsed.data.images.some((url) => !isValidAgencyPhotoUrl(url, session.orgId))) {
+    return badRequestResponse("One or more photo URLs do not belong to your agency.");
   }
 
   await connectDB();

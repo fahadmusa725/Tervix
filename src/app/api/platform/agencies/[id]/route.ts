@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
+import { deleteCloudinaryPhotosByUrls } from "@/lib/cloudinary";
 import { Organization } from "@/models/Organization";
 import { User } from "@/models/User";
 import { Lead } from "@/models/Lead";
@@ -125,9 +126,16 @@ export async function DELETE(req: Request, context: RouteContext) {
     return badRequestResponse("Agency name does not match.");
   }
 
+  let photoUrls: string[] = [];
   const dbSession = await mongoose.startSession();
   try {
     await dbSession.withTransaction(async () => {
+      const properties = await Property.find({ orgId })
+        .select("images")
+        .session(dbSession)
+        .lean();
+      photoUrls = properties.flatMap((p) => p.images || []);
+
       const users = await User.find({ orgId })
         .select("_id")
         .session(dbSession)
@@ -157,6 +165,12 @@ export async function DELETE(req: Request, context: RouteContext) {
     });
   } finally {
     await dbSession.endSession();
+  }
+
+  if (photoUrls.length > 0) {
+    after(async () => {
+      await deleteCloudinaryPhotosByUrls(photoUrls, id);
+    });
   }
 
   return NextResponse.json({ ok: true });

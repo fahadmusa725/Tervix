@@ -14,11 +14,13 @@ import { FollowUp } from "../src/models/FollowUp";
 import { Property } from "../src/models/Property";
 import {
   leadScopeFilter,
+  requireAdmin,
   requirePlatformAdmin,
   tenantFilter,
   type PlatformSession,
   type TenantSession,
 } from "../src/lib/tenant";
+import { isValidAgencyPhotoUrl } from "../src/lib/cloudinary";
 
 let mongod: MongoMemoryReplSet;
 
@@ -306,5 +308,19 @@ describe("Tenant isolation plugin", () => {
   it("agency session cannot create an agency via requirePlatformAdmin", () => {
     const denied = requirePlatformAdmin(null);
     assert.equal(denied?.status, 404);
+  });
+
+  it("rejects another agency's Cloudinary photo URL and denies agent upload signature", () => {
+    const env = process.env.NODE_ENV === "production" ? "prod" : "dev";
+    const ownUrl = `https://res.cloudinary.com/demo-cloud/image/upload/v123/tervix/${env}/${orgA.toString()}/photo.jpg`;
+    const otherUrl = `https://res.cloudinary.com/demo-cloud/image/upload/v123/tervix/${env}/${orgB.toString()}/photo.jpg`;
+    const otherCloudUrl = `https://res.cloudinary.com/other-cloud/image/upload/v123/tervix/${env}/${orgA.toString()}/photo.jpg`;
+
+    assert.equal(isValidAgencyPhotoUrl(ownUrl, orgA.toString(), "demo-cloud"), true);
+    assert.equal(isValidAgencyPhotoUrl(otherUrl, orgA.toString(), "demo-cloud"), false);
+    assert.equal(isValidAgencyPhotoUrl(otherCloudUrl, orgA.toString(), "demo-cloud"), false);
+
+    const agentSession = makeSession(agentA1, orgA, "agent");
+    assert.equal(requireAdmin(agentSession)?.status, 403);
   });
 });
