@@ -44,6 +44,8 @@ Tervix is built for real estate agencies in Pakistan. Most agencies track buyer 
 - **WhatsApp Click-to-Chat**: Direct `wa.me` links on leads and suggested properties.
 - **Dashboard**: Total leads, new this week, reminders today, Deals Won percentage, status breakdown, Where Leads Came From, and admin-only agent performance.
 - **Light and Dark Theme**: Persistent theme toggle with responsive mobile and desktop layouts.
+- **Super Admin Panel (`/platform`)**: Separate platform owner login (`/platform/login`) with isolated `PlatformAdmin` sessions. Lists all agencies with user, lead, and property counts, supports activating/deactivating agencies, setting monthly PKR fees, recording manual payments (`Cash`, `Bank transfer`, `Easypaisa`, `JazzCash`), and permanently deleting deactivated non-demo agencies in a MongoDB transaction while keeping payment records for accounting.
+- **Tenant Isolation Guard and Tests**: A Mongoose plugin on `Lead`, `LeadActivity`, `FollowUp`, `Property`, and `User` rejects queries and aggregations that do not include a concrete `orgId` filter unless explicitly opted out with `allowCrossTenant: true`. Automated `node:test` tests cover the guard, cross-agency isolation, agent scoping, platform API protection, and transactional agency deletion using `mongodb-memory-server`.
 
 ## Screenshots
 
@@ -84,7 +86,7 @@ The screenshots show seeded demo data from the seed script.
 
 ## Local Setup
 
-1. **Requirements**: Node.js 20+ and MongoDB (local or Atlas).
+1. **Requirements**: Node.js 20+ and MongoDB running as a replica set (MongoDB Atlas already is). Agency deletion uses a MongoDB transaction.
 
 2. **Install dependencies**:
 
@@ -113,13 +115,25 @@ The screenshots show seeded demo data from the seed script.
    SEED_ALLOW=true npm run seed
    ```
 
-5. **Run the development server**:
+5. **Create a super admin account** (prompts interactively for name, email, and hidden password; running it again for the same email resets the password and ends old sessions):
+
+   ```bash
+   npm run create-super-admin
+   ```
+
+6. **Run tests**:
+
+   ```bash
+   npm test
+   ```
+
+7. **Run the development server**:
 
    ```bash
    npm run dev
    ```
 
-6. **Build for production**:
+8. **Build for production**:
 
    ```bash
    npm run build
