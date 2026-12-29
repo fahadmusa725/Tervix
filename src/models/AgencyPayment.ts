@@ -16,6 +16,8 @@ export interface IAgencyPayment extends Document {
   method: PaymentMethod;
   paidUntil: Date;
   note?: string;
+  agencyName: string;
+  agencyDeleted: boolean;
   recordedBy: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -34,6 +36,8 @@ const AgencyPaymentSchema = new Schema<IAgencyPayment>(
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     paidUntil: { type: Date, required: true },
     note: { type: String, trim: true, default: "" },
+    agencyName: { type: String, trim: true, default: "" },
+    agencyDeleted: { type: Boolean, default: false, index: true },
     recordedBy: {
       type: Schema.Types.ObjectId,
       ref: "PlatformAdmin",

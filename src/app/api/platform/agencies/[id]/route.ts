@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import { Organization } from "@/models/Organization";
+import { User } from "@/models/User";
+import { Lead } from "@/models/Lead";
+import { LeadActivity } from "@/models/LeadActivity";
+import { FollowUp } from "@/models/FollowUp";
+import { Property } from "@/models/Property";
+import { PasswordResetToken } from "@/models/PasswordResetToken";
+import { AgencyPayment } from "@/models/AgencyPayment";
 import {
   badRequestResponse,
+  forbiddenResponse,
   getPlatformSession,
+  isDemoOrgSlug,
   isValidObjectId,
   notFoundResponse,
   requirePlatformAdmin,
@@ -14,6 +23,10 @@ import {
 const updateAgencySchema = z.object({
   isActive: z.boolean().optional(),
   monthlyFee: z.coerce.number().min(0).max(100_000_000).optional(),
+});
+
+const deleteAgencySchema = z.object({
+  confirmName: z.string().min(1),
 });
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -73,4 +86,78 @@ export async function PATCH(req: Request, context: RouteContext) {
       paidUntil: updated.paidUntil ?? null,
     },
   });
+}
+
+export async function DELETE(req: Request, context: RouteContext) {
+  const session = await getPlatformSession();
+  const denied = requirePlatformAdmin(session);
+  if (denied) return denied;
+
+  const { id } = await context.params;
+  if (!isValidObjectId(id)) return badRequestResponse("Invalid agency ID");
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return badRequestResponse("Invalid JSON body");
+  }
+
+  const parsed = deleteAgencySchema.safeParse(body);
+  if (!parsed.success) {
+    return badRequestResponse("Please type the exact agency name to confirm.");
+  }
+
+  await connectDB();
+  const orgId = new Types.ObjectId(id);
+  const org = await Organization.findById(orgId)
+    .select("name slug isActive")
+    .lean();
+
+  if (!org) return notFoundResponse("Agency not found");
+  if (isDemoOrgSlug(org.slug)) {
+    return forbiddenResponse("The demo agency cannot be deleted.");
+  }
+  if (org.isActive !== false) {
+    return badRequestResponse("Deactivate the agency before deleting it.");
+  }
+  if (parsed.data.confirmName !== org.name) {
+    return badRequestResponse("Agency name does not match.");
+  }
+
+  const dbSession = await mongoose.startSession();
+  try {
+    await dbSession.withTransaction(async () => {
+      const users = await User.find({ orgId })
+        .select("_id")
+        .session(dbSession)
+        .lean();
+      const userIds = users.map((u) => u._id);
+
+      if (userIds.length > 0) {
+        await PasswordResetToken.deleteMany(
+          { userId: { $in: userIds } },
+          { session: dbSession }
+        );
+      }
+
+      await LeadActivity.deleteMany({ orgId }, { session: dbSession });
+      await FollowUp.deleteMany({ orgId }, { session: dbSession });
+      await Lead.deleteMany({ orgId }, { session: dbSession });
+      await Property.deleteMany({ orgId }, { session: dbSession });
+      await User.deleteMany({ orgId }, { session: dbSession });
+
+      await AgencyPayment.updateMany(
+        { orgId },
+        { $set: { agencyName: org.name, agencyDeleted: true } },
+        { session: dbSession }
+      );
+
+      await Organization.deleteOne({ _id: orgId }, { session: dbSession });
+    });
+  } finally {
+    await dbSession.endSession();
+  }
+
+  return NextResponse.json({ ok: true });
 }

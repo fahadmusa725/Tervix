@@ -1,8 +1,10 @@
 import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import mongoose, { Types } from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { Organization } from "../src/models/Organization";
+import { AgencyPayment } from "../src/models/AgencyPayment";
+import { PlatformAdmin } from "../src/models/PlatformAdmin";
 import { User } from "../src/models/User";
 import { Lead } from "../src/models/Lead";
 import { LeadActivity } from "../src/models/LeadActivity";
@@ -16,7 +18,7 @@ import {
   type TenantSession,
 } from "../src/lib/tenant";
 
-let mongod: MongoMemoryServer;
+let mongod: MongoMemoryReplSet;
 
 let orgA: Types.ObjectId;
 let orgB: Types.ObjectId;
@@ -41,7 +43,7 @@ function makeSession(
 }
 
 before(async () => {
-  mongod = await MongoMemoryServer.create();
+  mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongod.getUri());
 });
 
@@ -244,5 +246,51 @@ describe("Tenant isolation plugin", () => {
     await Organization.updateOne({ _id: orgA }, { $set: { isActive: false } });
     const deactivated = await Organization.findById(orgA).select("isActive").lean();
     assert.equal(deactivated?.isActive, false);
+  });
+
+  it("deleting one agency in a transaction leaves another agency intact and keeps payments", async () => {
+    const owner = await PlatformAdmin.create({
+      name: "Owner",
+      email: "owner@test.pk",
+      passwordHash: "hash",
+    });
+
+    await AgencyPayment.create({
+      orgId: orgA,
+      amount: 5000,
+      receivedAt: new Date(),
+      method: "Cash",
+      paidUntil: new Date(Date.now() + 30 * 86_400_000),
+      agencyName: "Org A",
+      recordedBy: owner._id,
+    });
+
+    const dbSession = await mongoose.startSession();
+    try {
+      await dbSession.withTransaction(async () => {
+        await LeadActivity.deleteMany({ orgId: orgA }, { session: dbSession });
+        await FollowUp.deleteMany({ orgId: orgA }, { session: dbSession });
+        await Lead.deleteMany({ orgId: orgA }, { session: dbSession });
+        await Property.deleteMany({ orgId: orgA }, { session: dbSession });
+        await User.deleteMany({ orgId: orgA }, { session: dbSession });
+        await AgencyPayment.updateMany(
+          { orgId: orgA },
+          { $set: { agencyName: "Org A", agencyDeleted: true } },
+          { session: dbSession }
+        );
+        await Organization.deleteOne({ _id: orgA }, { session: dbSession });
+      });
+    } finally {
+      await dbSession.endSession();
+    }
+
+    assert.equal(await Organization.findById(orgA).lean(), null);
+    assert.equal(await Lead.countDocuments({ orgId: orgA }), 0);
+    assert.equal(await Lead.countDocuments({ orgId: orgB }), 1);
+
+    const keptPayment = await AgencyPayment.findOne({ orgId: orgA }).lean();
+    assert.equal(keptPayment?.agencyDeleted, true);
+    assert.equal(keptPayment?.agencyName, "Org A");
+    assert.equal(keptPayment?.amount, 5000);
   });
 });

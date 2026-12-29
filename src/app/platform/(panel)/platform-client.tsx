@@ -23,6 +23,17 @@ interface AgencyRow {
   userCount: number;
   leadCount: number;
   propertyCount: number;
+  paymentCount: number;
+}
+
+interface DeletedPaymentItem {
+  _id: string;
+  agencyName: string;
+  amount: number;
+  receivedAt: string;
+  method: string;
+  paidUntil: string;
+  note?: string;
 }
 
 interface SummaryData {
@@ -99,12 +110,18 @@ export function PlatformClient() {
   const [deletePaymentId, setDeletePaymentId] = useState<string | null>(null);
   const [deletingPayment, setDeletingPayment] = useState(false);
 
+  const [deletedPayments, setDeletedPayments] = useState<DeletedPaymentItem[]>([]);
+  const [deleteAgencyTarget, setDeleteAgencyTarget] = useState<AgencyRow | null>(null);
+  const [confirmAgencyName, setConfirmAgencyName] = useState("");
+  const [deletingAgency, setDeletingAgency] = useState(false);
+
   const loadAgencies = useCallback(async () => {
     setLoading(true);
     const res = await fetch("/api/platform/agencies");
     if (res.ok) {
       const data = await res.json();
       setAgencies(data.agencies || []);
+      setDeletedPayments(data.deletedPayments || []);
       if (data.summary) setSummary(data.summary);
     }
     setLoading(false);
@@ -244,6 +261,30 @@ export function PlatformClient() {
     loadAgencies();
   }
 
+  async function handleDeleteAgency(e: React.FormEvent) {
+    e.preventDefault();
+    if (!deleteAgencyTarget || confirmAgencyName !== deleteAgencyTarget.name) return;
+    setDeletingAgency(true);
+
+    const res = await fetch(`/api/platform/agencies/${deleteAgencyTarget._id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmName: confirmAgencyName }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setDeletingAgency(false);
+
+    if (!res.ok) {
+      toast.error(data.error || "Failed to delete agency.");
+      return;
+    }
+
+    toast.success("Agency permanently deleted. Payment records were kept.");
+    setDeleteAgencyTarget(null);
+    setConfirmAgencyName("");
+    loadAgencies();
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -359,6 +400,19 @@ export function PlatformClient() {
                         >
                           {agency.isActive ? "Deactivate" : "Activate"}
                         </Button>
+                        {!agency.isActive && !agency.isDemo && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => {
+                              setDeleteAgencyTarget(agency);
+                              setConfirmAgencyName("");
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -563,6 +617,98 @@ export function PlatformClient() {
         onConfirm={handleDeletePayment}
         onCancel={() => setDeletePaymentId(null)}
       />
+
+      {deletedPayments.length > 0 && (
+        <Card className="p-5 space-y-3">
+          <div>
+            <h2 className="text-base font-semibold">Deleted agencies</h2>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
+              Payment records kept for accounting after agency deletion.
+            </p>
+          </div>
+          <div className="divide-y divide-slate-100 dark:divide-zinc-800">
+            {deletedPayments.map((p) => (
+              <div
+                key={p._id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+              >
+                <div>
+                  <p className="font-medium">
+                    {p.agencyName || "Deleted agency"} • {formatPKR(p.amount)} ({p.method})
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                    Received: {formatPKDate(p.receivedAt)} • Paid until: {formatPKDate(p.paidUntil)}
+                    {p.note ? ` • ${p.note}` : ""}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {deleteAgencyTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setDeleteAgencyTarget(null)}
+        >
+          <Card
+            className="w-full max-w-md p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <h2 className="text-lg font-semibold text-red-600 dark:text-red-400">
+                Permanently delete {deleteAgencyTarget.name}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
+                This cannot be undone. The following records will be deleted:
+              </p>
+              <ul className="mt-2 list-disc pl-5 text-sm space-y-0.5">
+                <li>{deleteAgencyTarget.userCount} users</li>
+                <li>{deleteAgencyTarget.leadCount} leads (plus call notes and reminders)</li>
+                <li>{deleteAgencyTarget.propertyCount} properties</li>
+              </ul>
+              <p className="mt-2 text-xs text-slate-500 dark:text-zinc-400">
+                {deleteAgencyTarget.paymentCount} payment records will be kept for accounting under Deleted agencies.
+              </p>
+            </div>
+
+            <form onSubmit={handleDeleteAgency} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium">
+                  Type <strong>{deleteAgencyTarget.name}</strong> to confirm
+                </label>
+                <Input
+                  required
+                  value={confirmAgencyName}
+                  onChange={(e) => setConfirmAgencyName(e.target.value)}
+                  placeholder={deleteAgencyTarget.name}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDeleteAgencyTarget(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  size="sm"
+                  disabled={
+                    deletingAgency || confirmAgencyName !== deleteAgencyTarget.name
+                  }
+                >
+                  {deletingAgency ? "Deleting..." : "Delete permanently"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

@@ -87,7 +87,7 @@ export async function POST(req: Request, context: RouteContext) {
 
   await connectDB();
   const orgId = new Types.ObjectId(id);
-  const org = await Organization.findById(orgId).select("_id").lean();
+  const org = await Organization.findById(orgId).select("_id name").lean();
   if (!org) return notFoundResponse("Agency not found");
 
   const payment = await AgencyPayment.create({
@@ -97,6 +97,8 @@ export async function POST(req: Request, context: RouteContext) {
     method: parsed.data.method,
     paidUntil,
     note: parsed.data.note,
+    agencyName: org.name,
+    agencyDeleted: false,
     recordedBy: new Types.ObjectId(session.adminId),
   });
 

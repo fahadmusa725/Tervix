@@ -22,7 +22,14 @@ export async function GET() {
   const now = new Date();
   const monthStart = getPakistanMonthStart(now);
 
-  const [orgs, userCounts, leadCounts, propertyCounts] = await Promise.all([
+  const [
+    orgs,
+    userCounts,
+    leadCounts,
+    propertyCounts,
+    paymentCounts,
+    deletedPayments,
+  ] = await Promise.all([
     Organization.find({})
       .select("name slug city isActive monthlyFee paidUntil createdAt")
       .sort({ createdAt: -1 })
@@ -39,27 +46,44 @@ export async function GET() {
       [{ $group: { _id: "$orgId", count: { $sum: 1 } } }],
       { allowCrossTenant: true }
     ),
+    AgencyPayment.aggregate([
+      { $group: { _id: "$orgId", count: { $sum: 1 } } },
+    ]),
+    AgencyPayment.find({ agencyDeleted: true })
+      .select("orgId agencyName amount receivedAt method paidUntil note")
+      .sort({ receivedAt: -1, createdAt: -1 })
+      .lean(),
   ]);
 
-  const nonDemoOrgIds: Types.ObjectId[] = [];
+  const demoOrgIds = new Set<string>();
   for (const org of orgs) {
-    if (!isDemoOrgSlug(org.slug)) {
-      nonDemoOrgIds.push(org._id as Types.ObjectId);
+    if (isDemoOrgSlug(org.slug)) {
+      demoOrgIds.add(org._id.toString());
     }
   }
 
+  const nonDemoIds = orgs
+    .filter((o) => !isDemoOrgSlug(o.slug))
+    .map((o) => o._id as Types.ObjectId);
+
+  const deletedOrgIds = Array.from(
+    new Set(deletedPayments.map((p) => p.orgId.toString()))
+  ).map((id) => new Types.ObjectId(id));
+
+  const summaryOrgIds = [...nonDemoIds, ...deletedOrgIds];
+
   const [allTimeAgg, monthAgg] = await Promise.all([
-    nonDemoOrgIds.length > 0
+    summaryOrgIds.length > 0
       ? AgencyPayment.aggregate([
-          { $match: { orgId: { $in: nonDemoOrgIds } } },
+          { $match: { orgId: { $in: summaryOrgIds } } },
           { $group: { _id: null, total: { $sum: "$amount" } } },
         ])
       : Promise.resolve([]),
-    nonDemoOrgIds.length > 0
+    summaryOrgIds.length > 0
       ? AgencyPayment.aggregate([
           {
             $match: {
-              orgId: { $in: nonDemoOrgIds },
+              orgId: { $in: summaryOrgIds },
               receivedAt: { $gte: monthStart },
             },
           },
@@ -77,6 +101,9 @@ export async function GET() {
   const pMap = new Map<string, number>(
     propertyCounts.map((r) => [String(r._id), Number(r.count)])
   );
+  const payMap = new Map<string, number>(
+    paymentCounts.map((r) => [String(r._id), Number(r.count)])
+  );
 
   let totalAgencies = 0;
   let activeAgencies = 0;
@@ -85,7 +112,7 @@ export async function GET() {
   const agencies = orgs.map((org) => {
     const id = org._id.toString();
     const isActive = org.isActive !== false;
-    const isDemo = isDemoOrgSlug(org.slug);
+    const isDemo = demoOrgIds.has(id);
     const monthlyFee = org.monthlyFee ?? 0;
     const paidUntil = org.paidUntil ?? null;
     const billingStatus = getBillingStatus(monthlyFee, paidUntil, now);
@@ -109,11 +136,13 @@ export async function GET() {
       userCount: uMap.get(id) ?? 0,
       leadCount: lMap.get(id) ?? 0,
       propertyCount: pMap.get(id) ?? 0,
+      paymentCount: payMap.get(id) ?? 0,
     };
   });
 
   return NextResponse.json({
     agencies,
+    deletedPayments,
     summary: {
       totalAgencies,
       activeAgencies,
