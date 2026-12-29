@@ -11,12 +11,11 @@ import {
   PROPERTY_TYPES,
 } from "@/models/Property";
 
-export const registerSchema = z.object({
-  orgName: z.string().min(2, "Agency name must be at least 2 characters").max(100),
-  city: z.string().min(2).max(60).default("Lahore"),
-  name: z.string().min(2, "Name must be at least 2 characters").max(80),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters").max(100),
+export const createAgencySchema = z.object({
+  orgName: z.string().trim().min(2, "Agency name must be at least 2 characters").max(100),
+  city: z.string().trim().min(2).max(60).default("Lahore"),
+  name: z.string().trim().min(2, "Admin name must be at least 2 characters").max(80),
+  email: z.string().trim().email("Invalid email address"),
 });
 
 export const loginSchema = z.object({

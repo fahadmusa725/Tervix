@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast-provider";
@@ -114,6 +114,14 @@ export function PlatformClient() {
   const [deleteAgencyTarget, setDeleteAgencyTarget] = useState<AgencyRow | null>(null);
   const [confirmAgencyName, setConfirmAgencyName] = useState("");
   const [deletingAgency, setDeletingAgency] = useState(false);
+
+  const [showAddAgency, setShowAddAgency] = useState(false);
+  const [newOrgName, setNewOrgName] = useState("");
+  const [newCity, setNewCity] = useState("Lahore");
+  const [newAdminName, setNewAdminName] = useState("");
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [addError, setAddError] = useState("");
+  const [addingAgency, setAddingAgency] = useState(false);
 
   const loadAgencies = useCallback(async () => {
     setLoading(true);
@@ -285,13 +293,65 @@ export function PlatformClient() {
     loadAgencies();
   }
 
+  async function handleAddAgency(e: React.FormEvent) {
+    e.preventDefault();
+    setAddError("");
+    setAddingAgency(true);
+
+    const res = await fetch("/api/platform/agencies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orgName: newOrgName,
+        city: newCity,
+        name: newAdminName,
+        email: newAdminEmail,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setAddingAgency(false);
+
+    if (!res.ok) {
+      setAddError(data.error || "Failed to create agency.");
+      return;
+    }
+
+    if (data.emailSent) {
+      toast.success("Agency created and set-password link emailed to the admin.");
+    } else {
+      toast.error(
+        "Agency created, but the email could not be sent. Ask the admin to use Forgot password."
+      );
+    }
+
+    setShowAddAgency(false);
+    setNewOrgName("");
+    setNewCity("Lahore");
+    setNewAdminName("");
+    setNewAdminEmail("");
+    loadAgencies();
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">All Agencies</h1>
-        <p className="text-sm text-slate-500 dark:text-zinc-400">
-          Track agency status and payments received manually. Demo agency is excluded from all totals.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">All Agencies</h1>
+          <p className="text-sm text-slate-500 dark:text-zinc-400">
+            Track agency status and payments received manually. Demo agency is excluded from all totals.
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            setAddError("");
+            setShowAddAgency(true);
+          }}
+        >
+          <Plus className="h-4 w-4" />
+          Add Agency
+        </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -429,6 +489,99 @@ export function PlatformClient() {
           </div>
         )}
       </Card>
+
+      {showAddAgency && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowAddAgency(false)}
+        >
+          <Card
+            className="w-full max-w-md p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold">Add Agency</h2>
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  We will email the admin a link to set their own password (valid for 24 hours).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddAgency(false)}
+                aria-label="Close"
+              >
+                <X className="h-5 w-5 text-slate-500" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddAgency} className="space-y-3" autoComplete="off">
+              {addError && (
+                <div className="rounded-md bg-red-50 p-2.5 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                  {addError}
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block text-xs font-medium">Agency Name *</label>
+                <Input
+                  required
+                  value={newOrgName}
+                  onChange={(e) => setNewOrgName(e.target.value)}
+                  placeholder="Al-Rehman Real Estate"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium">City *</label>
+                <Input
+                  required
+                  value={newCity}
+                  onChange={(e) => setNewCity(e.target.value)}
+                  placeholder="Lahore"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium">Admin Name *</label>
+                <Input
+                  required
+                  autoComplete="off"
+                  value={newAdminName}
+                  onChange={(e) => setNewAdminName(e.target.value)}
+                  placeholder="Bilal Ahmed"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium">Admin Email *</label>
+                <Input
+                  type="email"
+                  required
+                  autoComplete="off"
+                  value={newAdminEmail}
+                  onChange={(e) => setNewAdminEmail(e.target.value)}
+                  placeholder="bilal@alrehman.pk"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAddAgency(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" disabled={addingAgency}>
+                  {addingAgency ? "Creating..." : "Create Agency"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
 
       {billingAgency && (
         <div

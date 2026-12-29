@@ -124,12 +124,6 @@ export default function LoginPage() {
 
         <p className="mt-4 text-center text-sm text-slate-500 dark:text-zinc-400">
           New agency?{" "}
-          <Link href="/register" className="font-medium text-emerald-600 hover:underline">
-            Create an account
-          </Link>
-        </p>
-        <p className="mt-2 text-center text-sm text-slate-500 dark:text-zinc-400">
-          Want to see how it works?{" "}
           <Link href="/request-demo" className="font-medium text-emerald-600 hover:underline">
             Request a Demo
           </Link>

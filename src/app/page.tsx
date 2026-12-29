@@ -19,8 +19,8 @@ async function HeaderAuthActions() {
       <Link href="/login">
         <Button variant="ghost">Sign in</Button>
       </Link>
-      <Link href="/register">
-        <Button>Start Free</Button>
+      <Link href="/request-demo">
+        <Button>Request a Demo</Button>
       </Link>
     </>
   );
@@ -30,24 +30,17 @@ async function HeroCtaActions() {
   const session = await getTenantSession();
   return (
     <>
-      <Link href={session ? "/dashboard" : "/register"}>
+      <Link href={session ? "/dashboard" : "/request-demo"}>
         <Button size="lg">
-          {session ? "Open CRM" : "Create Agency Account"}
+          {session ? "Open CRM" : "Request a Demo"}
         </Button>
       </Link>
       {!session && (
-        <>
-          <Link href="/request-demo">
-            <Button size="lg" variant="outline">
-              Request a Demo
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button size="lg" variant="outline">
-              Sign in to Demo
-            </Button>
-          </Link>
-        </>
+        <Link href="/login">
+          <Button size="lg" variant="outline">
+            Sign in to Demo
+          </Button>
+        </Link>
       )}
     </>
   );
@@ -95,8 +88,8 @@ export default function HomePage() {
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Suspense
               fallback={
-                <Link href="/register">
-                  <Button size="lg">Create Agency Account</Button>
+                <Link href="/request-demo">
+                  <Button size="lg">Request a Demo</Button>
                 </Link>
               }
             >

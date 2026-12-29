@@ -1,5 +1,7 @@
 import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import mongoose, { Types } from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { Organization } from "../src/models/Organization";
@@ -292,5 +294,17 @@ describe("Tenant isolation plugin", () => {
     assert.equal(keptPayment?.agencyDeleted, true);
     assert.equal(keptPayment?.agencyName, "Org A");
     assert.equal(keptPayment?.amount, 5000);
+  });
+
+  it("public registration route and page are removed", () => {
+    const apiPath = path.resolve(process.cwd(), "src/app/api/auth/register/route.ts");
+    const pagePath = path.resolve(process.cwd(), "src/app/register/page.tsx");
+    assert.equal(fs.existsSync(apiPath), false);
+    assert.equal(fs.existsSync(pagePath), false);
+  });
+
+  it("agency session cannot create an agency via requirePlatformAdmin", () => {
+    const denied = requirePlatformAdmin(null);
+    assert.equal(denied?.status, 404);
   });
 });
