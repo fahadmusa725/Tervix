@@ -78,12 +78,17 @@ const propertyBaseSchema = z.object({
   sizeUnit: z.enum(PROPERTY_SIZE_UNITS),
   price: z.coerce.number().positive("Price must be positive"),
   status: z.enum(PROPERTY_STATUSES),
-  images: z.array(z.string().url("Must be a valid URL")),
+  images: z
+    .array(z.string().url("Must be a valid URL"))
+    .max(5, "Maximum 5 photos allowed per property"),
 });
 
 export const createPropertySchema = propertyBaseSchema.extend({
   status: z.enum(PROPERTY_STATUSES).default("Available"),
-  images: z.array(z.string().url("Must be a valid URL")).default([]),
+  images: z
+    .array(z.string().url("Must be a valid URL"))
+    .max(5, "Maximum 5 photos allowed per property")
+    .default([]),
 });
 
 export const updatePropertySchema = propertyBaseSchema.partial();
