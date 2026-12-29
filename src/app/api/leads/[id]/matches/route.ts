@@ -90,6 +90,7 @@ export async function GET(_req: Request, context: RouteContext) {
         sizeUnit: 1,
         price: 1,
         status: 1,
+        images: 1,
         areaMatch: 1,
         aboveBudget: 1,
       },

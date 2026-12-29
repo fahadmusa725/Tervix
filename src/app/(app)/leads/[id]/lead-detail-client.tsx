@@ -38,6 +38,7 @@ interface PropertyItem {
   sizeUnit: string;
   price: number;
   status: string;
+  images?: string[];
 }
 
 interface MatchItem extends PropertyItem {
@@ -563,6 +564,14 @@ export function LeadDetailClient({
                       key={p._id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2.5 text-sm dark:border-zinc-800"
                     >
+                      {p.images?.[0] && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.images[0]}
+                          alt={p.title}
+                          className="h-12 w-12 shrink-0 rounded-md object-cover"
+                        />
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="font-medium">{p.title}</p>

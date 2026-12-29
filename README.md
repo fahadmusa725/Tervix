@@ -105,6 +105,9 @@ The screenshots show seeded demo data from the seed script.
    EMAIL_USER=no-reply@example.com
    EMAIL_PASS=replace-with-smtp-password
    EMAIL_FROM_NAME=Tervix
+   CLOUDINARY_CLOUD_NAME=your-cloud-name
+   CLOUDINARY_API_KEY=your-api-key
+   CLOUDINARY_API_SECRET=your-api-secret
    # DEMO_ORG_SLUG=pak-estates-demo
    # SEED_ALLOW=true
    ```

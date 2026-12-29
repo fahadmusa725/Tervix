@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Building2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Building2, ImagePlus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast-provider";
@@ -41,8 +41,16 @@ const EMPTY_FORM = {
   sizeUnit: "marla",
   price: "",
   status: "Available",
-  imageUrl: "",
 };
+
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+interface PendingPhoto {
+  file: File;
+  previewUrl: string;
+}
 
 export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
   const [items, setItems] = useState<PropertyItem[]>([]);
@@ -54,6 +62,9 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
   const [editingProperty, setEditingProperty] = useState<PropertyItem | null>(null);
 
   const [form, setForm] = useState(EMPTY_FORM);
+  const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [imagesChanged, setImagesChanged] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -81,9 +92,19 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
     });
   }, [loadProperties]);
 
+  function clearPendingPhotos() {
+    setPendingPhotos((prev) => {
+      prev.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      return [];
+    });
+  }
+
   function openCreateModal() {
     setEditingProperty(null);
     setForm(EMPTY_FORM);
+    setExistingImages([]);
+    clearPendingPhotos();
+    setImagesChanged(false);
     setError("");
     setShowModal(true);
   }
@@ -99,8 +120,10 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
       sizeUnit: prop.sizeUnit,
       price: String(prop.price),
       status: prop.status,
-      imageUrl: prop.images?.[0] || "",
     });
+    setExistingImages(prop.images || []);
+    clearPendingPhotos();
+    setImagesChanged(false);
     setError("");
     setShowModal(true);
   }
@@ -109,13 +132,101 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
     setShowModal(false);
     setEditingProperty(null);
     setForm(EMPTY_FORM);
+    setExistingImages([]);
+    clearPendingPhotos();
+    setImagesChanged(false);
     setError("");
+  }
+
+  function handleSelectPhotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+
+    const available = MAX_PHOTOS - existingImages.length - pendingPhotos.length;
+    if (available <= 0) {
+      setError("You can add up to 5 photos per property.");
+      return;
+    }
+
+    const added: PendingPhoto[] = [];
+    for (const file of files.slice(0, available)) {
+      if (!ALLOWED_MIME.has(file.type)) {
+        setError("Only JPG, PNG, or WebP images are allowed.");
+        return;
+      }
+      if (file.size > MAX_PHOTO_BYTES) {
+        setError("Each photo must be 5 MB or smaller.");
+        return;
+      }
+      added.push({ file, previewUrl: URL.createObjectURL(file) });
+    }
+
+    setError("");
+    setPendingPhotos((prev) => [...prev, ...added]);
+    setImagesChanged(true);
+  }
+
+  async function uploadPendingPhotos(): Promise<string[]> {
+    const sigRes = await fetch("/api/properties/upload-signature", {
+      method: "POST",
+    });
+    const sigData = await sigRes.json().catch(() => ({}));
+    if (!sigRes.ok) {
+      throw new Error(sigData.error || "Could not start photo upload.");
+    }
+
+    const uploadedUrls: string[] = [];
+    for (const item of pendingPhotos) {
+      const formData = new FormData();
+      formData.append("file", item.file);
+      formData.append("api_key", sigData.apiKey);
+      formData.append("timestamp", String(sigData.timestamp));
+      formData.append("signature", sigData.signature);
+      formData.append("folder", sigData.folder);
+      formData.append("allowed_formats", sigData.allowedFormats);
+
+      const uploadRes = await fetch(
+        `https://api.cloudinary.com/v1_1/${sigData.cloudName}/image/upload`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+      const uploadData = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok || !uploadData.secure_url) {
+        throw new Error(
+          uploadData.error?.message || "Photo upload failed. Please try again."
+        );
+      }
+      uploadedUrls.push(uploadData.secure_url);
+    }
+
+    return uploadedUrls;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setSaving(true);
+
+    let nextImages: string[] | undefined;
+    try {
+      if (pendingPhotos.length > 0) {
+        const uploadedUrls = await uploadPendingPhotos();
+        nextImages = [...existingImages, ...uploadedUrls];
+      } else if (!editingProperty || imagesChanged) {
+        nextImages = [...existingImages];
+      }
+    } catch (err) {
+      setSaving(false);
+      setError(
+        err instanceof Error
+          ? `${err.message} Your property was not changed.`
+          : "Photo upload failed. Your property was not changed."
+      );
+      return;
+    }
 
     const payload: Record<string, unknown> = {
       title: form.title,
@@ -128,11 +239,8 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
       status: form.status,
     };
 
-    const trimmedImage = form.imageUrl.trim();
-    if (!editingProperty) {
-      payload.images = trimmedImage ? [trimmedImage] : [];
-    } else if (trimmedImage !== (editingProperty.images?.[0] || "")) {
-      payload.images = trimmedImage ? [trimmedImage] : [];
+    if (nextImages !== undefined) {
+      payload.images = nextImages;
     }
 
     const res = await fetch(
@@ -465,13 +573,69 @@ export function PropertiesClient({ isAdmin }: { isAdmin: boolean }) {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium">Image URL (optional)</label>
-                <Input
-                  type="url"
-                  value={form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                  placeholder="https://..."
-                />
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-medium">
+                    Photos ({existingImages.length + pendingPhotos.length}/{MAX_PHOTOS})
+                  </label>
+                  <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                    JPG, PNG or WebP, max 5 MB each
+                  </span>
+                </div>
+
+                {(existingImages.length > 0 || pendingPhotos.length > 0) && (
+                  <div className="mb-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                    {existingImages.map((url) => (
+                      <div key={url} className="relative h-16 overflow-hidden rounded-md border border-slate-200 dark:border-zinc-700">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt="Property" className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          aria-label="Remove photo"
+                          title="Remove photo"
+                          onClick={() => {
+                            setExistingImages((prev) => prev.filter((u) => u !== url));
+                            setImagesChanged(true);
+                          }}
+                          className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-black cursor-pointer"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                    {pendingPhotos.map((p, idx) => (
+                      <div key={p.previewUrl} className="relative h-16 overflow-hidden rounded-md border border-emerald-500">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.previewUrl} alt="New photo" className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          aria-label="Remove photo"
+                          title="Remove photo"
+                          onClick={() => {
+                            URL.revokeObjectURL(p.previewUrl);
+                            setPendingPhotos((prev) => prev.filter((_, i) => i !== idx));
+                          }}
+                          className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-white hover:bg-black cursor-pointer"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {existingImages.length + pendingPhotos.length < MAX_PHOTOS && (
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 px-3 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800/60">
+                    <ImagePlus className="h-4 w-4" />
+                    Choose photos (uploaded when you click Save)
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      className="hidden"
+                      onChange={handleSelectPhotos}
+                    />
+                  </label>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
